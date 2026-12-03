@@ -18,9 +18,10 @@ Aplikacija koristi nekoliko spoljnih servisa. Svaki ima svoj nalog; ovde je preg
 |---|---|---|---|
 | **GitHub** | kod i automatska provera (CI: testovi pri svakom push-u) | ✅ radi | – |
 | **Render** | server (API) i web verzija aplikacije | ✅ radi, besplatni plan (uspava se posle neaktivnosti) | plaćeni plan, da se ne uspava i ne briše disk (odeljak 2) |
-| **Neon** | baza podataka (Postgres), `DATABASE_URL` | ✅ radi | proveriti backup i plan (odeljak 9) |
+| **Neon** | baza podataka (Postgres), `DATABASE_URL` | ✅ radi; aplikacija je sama čisti svake noći (odeljak 11) | proveriti backup i plan (odeljak 9) |
+| **GitHub Actions – backup** | nedeljni šifrovani backup baze, nezavisan od Neon-a | ⏸ čeka tajne `BACKUP_DATABASE_URL` i `BACKUP_PASSPHRASE` (odeljak 9a) | obavezno |
 | **Firebase** | zvono i obaveštenja na telefonu kad je aplikacija zatvorena | ⚠️ ključ upisan bez `{ }` na početku i kraju – push ne radi; napraviti nov ključ i zalepiti ceo fajl (odeljak 3) | isto |
-| **Cloudflare R2** | trajno čuvanje slika proizvoda | ⏸ odloženo – do tada slike dodate preko aplikacije nestanu pri deploy-u/restartu | obavezno (odeljak 7) |
+| **Cloudflare R2** | trajno čuvanje slika proizvoda; posebno privatna arhiva starih porudžbina (odeljak 11) | ⏸ odloženo – do tada slike dodate preko aplikacije nestanu pri deploy-u/restartu | obavezno (odeljak 7) |
 | **Brevo** | e-mail (pozivnice, zaboravljena lozinka, odbijena porudžbina) | ⏸ nije podešeno | obavezno (odeljak 1) |
 | **Sentry** | prijava grešaka sa servera | ⏸ nije podešeno | preporučeno (odeljak 8) |
 | **Google Play** | objava Android aplikacije | ⏸ APK se deli ručno (debug) | ključ za potpis + nalog (odeljak 4c) |
@@ -347,6 +348,29 @@ sa detaljima i brojem korisnika koje su pogodile.
    Glavna baza se ne dira; posle obriši probnu granu.
 3. Zapiši gde je uputstvo, da u hitnom slučaju ne tražiš.
 
+## 9a. Nedeljni šifrovani backup (GitHub Actions)
+
+- [ ] Tajne `BACKUP_DATABASE_URL` i `BACKUP_PASSPHRASE` upisane na GitHub-u
+- [ ] Ručno pokrenut prvi backup i probno vraćen
+
+Neon čuva istoriju samo kratko, pa `.github/workflows/backup.yml` svakog ponedeljka (02:30 UTC) pravi kopiju cele baze
+(`pg_dump`), **šifruje je** i čuva 90 dana kao „artifact” na GitHub-u. Repozitorijum je javan, zato šifrovanje:
+bez lozinke fajl ne može niko da otvori. Dok tajne nisu upisane, backup se samo preskače.
+
+1. Neon konzola → **Connection Details** → kopiraj connection string (`postgresql://…?sslmode=require`).
+   Preporuka: posebna Neon uloga samo za čitanje, da backup ne može ništa da promeni.
+2. Smisli dugu lozinku za šifrovanje (npr. 5–6 nasumičnih reči) i **zapiši je van računara** – bez nje backup ne vredi.
+3. GitHub → repozitorijum → **Settings → Secrets and variables → Actions → New repository secret**:
+   `BACKUP_DATABASE_URL` = connection string, `BACKUP_PASSPHRASE` = lozinka.
+4. **Actions → Backup baze → Run workflow** – posle par minuta pod tim pokretanjem je fajl `pijaca-GGGG-MM-DD.dump.enc`.
+
+**Vraćanje** (na računaru sa Postgres alatima 17+ ili u Docker-u):
+```
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass pass:'LOZINKA' -in pijaca-2026-12-07.dump.enc -out pijaca.dump
+pg_restore --no-owner --no-acl --clean --if-exists -d "postgresql://…nova-ili-probna-baza…" pijaca.dump
+```
+Probu radi u novu Neon granu ili praznu bazu, ne u glavnu.
+
 ---
 
 ## 10. Sopstveni domen (kada pređeš sa onrender.com)
@@ -357,3 +381,37 @@ Posle povezivanja 🤖 menja adresu na tri mesta, pa novi deploy i novi APK:
 - `PijacaUDzepu.Client/src/index.html` – `og:image` (slika koja se vidi kad se link pošalje na WhatsApp/Viber);
 - `PijacaUDzepu.Client/src/app/services/api-server.ts` – podrazumevani server mobilne aplikacije;
 - `FrontendUrl` / `FrontendUrls` na API-ju (linkovi u e-mailovima i CORS).
+
+---
+
+## 11. Održavanje baze (čišćenje, anonimizacija, arhiva) – radi samo
+
+- [ ] Rokovi provereni sa knjigovođom/pravnikom (posebno anonimizacija posle 12 meseci i rok iz Politike privatnosti: do 3 godine)
+- [ ] (kasnije, uz R2) privatni bucket za arhivu podešen
+
+Server jednom dnevno (prvi put 10 minuta posle pokretanja) sam čisti bazu (`DataRetentionService`). SuperAdmin to vidi
+u meniju **Podaci** (`/admin-data`): veličinu baze, porudžbine po mesecu, procenu rasta, poslednja čišćenja i dugme
+„Pokreni čišćenje sada”. Bez ikakvog podešavanja radi ovo:
+
+| Šta | Podrazumevano | Env varijabla (0 = isključeno) |
+|---|---|---|
+| Ceo automatski krug | uključen | `Retention__Enabled` = `false` isključuje |
+| Linkovi za novu lozinku | 1 dan posle isteka | `Retention__PasswordResetDays` |
+| Pozivnice prodavcima | 30 dana posle isteka | `Retention__InvitationDays` |
+| Kurirova „Odbij” (zatvorene porudžbine) | 7 dana | `Retention__CourierDeclineDays` |
+| „Obavesti me” koje se nije ispunilo | 180 dana | `Retention__StockAlertDays` |
+| Telefoni koji se nisu javili (push tokeni) | 120 dana | `Retention__DeviceTokenDays` |
+| Rešeni zahtevi za podršku | 365 dana | `Retention__SupportResolvedDays` |
+| **Anonimizacija** završenih porudžbina: brišu se ime gosta, telefon, adresa, e-pošta, napomena i kod za praćenje (iznosi, stavke i ocene ostaju) | 12 meseci | `Retention__AnonymizeAfterMonths` |
+| **Arhiva**: završene porudžbine se po mesecima sele u privatni R2 (JSON.gz, bez ličnih podataka), u bazi ostaje zbir meseca, pa se brišu | 24 meseca, **samo uz `R2__ArchiveBucket`** | `Retention__ArchiveAfterMonths`, `Retention__MaxArchiveMonthsPerRun` (3) |
+
+Posledica anonimizacije: u izveštaju „Kupci” se gosti stariji od 12 meseci vide zajedno kao „Anonimizovano”.
+
+**Arhiva (kad R2 bude aktivan, odeljak 7):**
+1. Cloudflare → R2 → **Create bucket** npr. `pijaca-arhiva` – **bez** javnog pristupa (ne uključivati r2.dev ni domen).
+2. Isti R2 API ključ kao za slike mora da ima pravo i na ovaj bucket.
+3. Na Render-u dodaj `R2__ArchiveBucket` = `pijaca-arhiva` (ostali `R2__*` su već tu za slike) i pokreni deploy.
+4. Politika privatnosti kaže da se porudžbine čuvaju do 3 godine: u bucket-u podesi **Settings → Object lifecycle rules →
+   Delete objects after 365 days** (24 meseca u bazi + 12 u arhivi = 3 godine).
+
+Bez `R2__ArchiveBucket` ništa se ne arhivira i sve porudžbine ostaju u bazi (strana „Podaci” to i piše).

@@ -25,6 +25,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         // Program čita bazu iz DATABASE_URL pre appsettings-a
         Environment.SetEnvironmentVariable("DATABASE_URL", ConnectionString);
+        // Noćno održavanje baze ne sme da radi usred testova; RetentionTests ga pokreću same
+        Environment.SetEnvironmentVariable("Retention__Enabled", "false");
         // appsettings*.json nisu u git-u (CI, novi računar): bez ključa za JWT nijedna prijava ne radi.
         // Ključ važi samo za testove (server i testovi ga dele preko promenljive); već zadat TOKEN_KEY se ne menja.
         if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("TOKEN_KEY")))

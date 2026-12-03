@@ -40,6 +40,7 @@ public static class L
         ["Dozvoljeni formati: jpg, jpeg, png, webp."] = ("Allowed formats: jpg, jpeg, png, webp.", "Допустимые форматы: jpg, jpeg, png, webp."),
         ["Neispravan format slike."] = ("Invalid image format.", "Неверный формат изображения."),
         ["Početni datum mora biti pre krajnjeg."] = ("The start date must be before the end date.", "Начальная дата должна быть раньше конечной."),
+        ["Čišćenje baze je već u toku."] = ("Database cleanup is already running.", "Очистка базы данных уже выполняется."),
 
         // Nalozi i prijava
         ["Pogrešno korisničko ime ili lozinka."] = ("Wrong username or password.", "Неверное имя пользователя или пароль."),

@@ -1,3 +1,4 @@
+import { MotionService } from './motion.service';
 import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { ModalController, ToastController } from '@ionic/angular/lazy';
@@ -19,6 +20,7 @@ export class OrderActionsService {
   private toastController = inject(ToastController);
   private router = inject(Router);
   private ts = inject(TranslateService);
+  private motion = inject(MotionService);
 
 
   canRate(order: Order): boolean {
@@ -76,6 +78,7 @@ export class OrderActionsService {
     const text = missing.length
       ? `${this.ts.t('reorder.added')} ${this.ts.t('reorder.missing')}: ${missing.join(', ')}`
       : this.ts.t('reorder.added');
+    this.motion.bumpCart();
     await this.toast(text, missing.length ? 'warning' : 'success');
     this.router.navigateByUrl('/cart');
   }

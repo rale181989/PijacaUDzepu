@@ -51,7 +51,7 @@
         @for (market of markets; track market) {
           <ion-card button class="market-card" (click)="selectMarket(market.id)">
             @if (market.imageUrl) {
-              <img [src]="getImageUrl(market.imageUrl)" [alt]="market.name" />
+              <img [src]="getImageUrl(market.imageUrl)" [alt]="market.name" loading="lazy" decoding="async" />
             }
             <ion-card-header>
               <ion-card-title>{{ market.name }}</ion-card-title>
@@ -362,7 +362,7 @@
               <ion-card class="product-card">
                 <div class="product-img-wrap" [class.unavailable]="!product.isAvailable">
                   <img [src]="getImageUrl(product.imageUrl)" [alt]="product.name" class="product-img"
-                    loading="lazy" (error)="onImageError($event)" />
+                    loading="lazy" decoding="async" (error)="onImageError($event)" />
                     <button class="fav-btn" (click)="toggleFavoriteProduct(product, $event)"
                       [attr.aria-pressed]="favorites.isProduct(product.id)" [attr.aria-label]="'fav.product' | t">
                       <ion-icon [name]="favorites.isProduct(product.id) ? 'heart' : 'heart-outline'"></ion-icon>
@@ -439,7 +439,7 @@
                     } @else {
                       <p class="in-cart empty" aria-hidden="true">&nbsp;</p>
                     }
-                    <ion-button expand="block" size="small" (click)="addSelectedToCart(product)" [disabled]="product.vendorOpen === false || !product.isAvailable">
+                    <ion-button expand="block" size="small" (click)="addSelectedToCart(product, $event)" [disabled]="product.vendorOpen === false || !product.isAvailable">
                       <ion-icon name="cart-outline" slot="start"></ion-icon>
                       {{ 'home.add' | t }}
                     </ion-button>
@@ -458,7 +458,7 @@
     }
 
     <footer class="app-footer">
-      <img src="assets/footer-bg.jpg" [alt]="'app.title' | t" class="footer-image" />
+      <img src="assets/footer-bg.jpg" [alt]="'app.title' | t" class="footer-image" loading="lazy" decoding="async" />
       <div class="footer-overlay">
         <p>{{ 'app.title' | t }} &mdash; {{ 'home.footer' | t }}</p>
       </div>

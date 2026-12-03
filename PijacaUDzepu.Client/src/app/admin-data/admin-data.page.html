@@ -1,0 +1,134 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
+    <ion-title>Podaci</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <ion-refresher slot="fixed" (ionRefresh)="load($any($event))">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <p class="hint">Koliko je baza velika i koliko raste, i šta aplikacija sama čisti svake noći. Rokovi se menjaju na Render-u (env <code>Retention__*</code>, PODESAVANJA.md).</p>
+
+  @if (loading) {
+    <app-skeleton [count]="3"></app-skeleton>
+  }
+  @if (error) {
+    <p class="error">{{ error }}</p>
+  }
+
+  @if (data; as d) {
+    <div class="stats">
+      <div class="stat">
+        <span class="label">Veličina baze</span>
+        <strong>{{ size(d.databaseBytes) }}</strong>
+      </div>
+      <div class="stat">
+        <span class="label">Porudžbina u bazi</span>
+        <strong>{{ d.totalOrders | number }}</strong>
+        @if (d.oldestOrderAt) {
+          <span class="sub">od {{ d.oldestOrderAt | date:'dd.MM.yyyy.' }}</span>
+        }
+      </div>
+      <div class="stat">
+        <span class="label">Prosečno mesečno</span>
+        <strong>{{ monthlyAverage | number }}</strong>
+        <span class="sub">poslednja 3 meseca</span>
+      </div>
+      <div class="stat">
+        <span class="label">Rast godišnje (procena)</span>
+        <strong>≈ {{ size(yearlyGrowthBytes) }}</strong>
+        <span class="sub">~2 KB po porudžbini</span>
+      </div>
+    </div>
+
+    <ion-card>
+      <ion-card-header><ion-card-title>Porudžbine po mesecu</ion-card-title></ion-card-header>
+      <ion-card-content>
+        <div class="bars" role="img" aria-label="Broj porudžbina po mesecu za poslednjih 12 meseci">
+          @for (m of d.ordersByMonth; track m.year * 100 + m.month) {
+            <div class="bar-col" [title]="m.count + ' ' + ordersWord(m.count)">
+              <span class="bar-value">{{ m.count }}</span>
+              <div class="bar" [style.height.%]="barHeight(m.count)"></div>
+              <span class="bar-label">{{ monthLabel(m) }}</span>
+            </div>
+          }
+        </div>
+      </ion-card-content>
+    </ion-card>
+
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>Automatsko održavanje</ion-card-title>
+        <ion-card-subtitle>{{ d.settings.enabled ? 'Uključeno: jednom dnevno' : 'Isključeno (Retention__Enabled=false)' }}</ion-card-subtitle>
+      </ion-card-header>
+      <ion-card-content>
+        <ul class="rules">
+          @if (d.settings.anonymizeAfterMonths) {
+            <li>Završene porudžbine starije od <b>{{ d.settings.anonymizeAfterMonths }} meseci</b>: brišu se ime gosta, telefon, adresa, e-pošta i napomena. Iznosi, stavke i ocene ostaju za izveštaje.</li>
+          }
+          @if (d.archiveEnabled) {
+            <li>Završene porudžbine starije od <b>{{ d.settings.archiveAfterMonths }} meseci</b> sele se u arhivu (privatni R2), po mesecima, a u bazi ostaje zbir meseca.</li>
+          } @else {
+            <li class="muted">Arhiva starih porudžbina je isključena: sve porudžbine ostaju u bazi. Uključuje se sa <code>R2__ArchiveBucket</code> (PODESAVANJA.md).</li>
+          }
+          <li>Brišu se: linkovi za lozinku ({{ d.settings.passwordResetDays }} d posle isteka), pozivnice prodavcima ({{ d.settings.invitationDays }} d posle isteka), kurirova „Odbij“ za zatvorene porudžbine ({{ d.settings.courierDeclineDays }} d), „Obavesti me“ ({{ d.settings.stockAlertDays }} d), telefoni koji se nisu javili {{ d.settings.deviceTokenDays }} d, rešeni zahtevi za podršku ({{ d.settings.supportResolvedDays }} d).</li>
+        </ul>
+        <ion-button expand="block" fill="outline" (click)="runNow()" [disabled]="running">
+          @if (running) { <ion-spinner name="crescent" slot="start"></ion-spinner> } @else { <ion-icon name="sparkles-outline" slot="start"></ion-icon> }
+          Pokreni čišćenje sada
+        </ion-button>
+
+        <h3 class="sub-title">Poslednja čišćenja</h3>
+        @if (d.runs.length === 0) {
+          <p class="muted">Još nije bilo čišćenja (prvo je 10 minuta posle pokretanja servera).</p>
+        }
+        @for (r of d.runs; track r.startedAt) {
+          <div class="run" [class.failed]="!!r.error">
+            <div class="run-head">
+              <span>{{ r.startedAt | date:'dd.MM.yyyy. HH:mm' }}</span>
+              <span class="tag">{{ r.manual ? 'ručno' : 'automatski' }}</span>
+            </div>
+            <p>{{ r.error ? 'Greška: ' + r.error : r.summary }}</p>
+          </div>
+        }
+      </ion-card-content>
+    </ion-card>
+
+    @if (d.archives.length > 0) {
+      <ion-card>
+        <ion-card-header><ion-card-title>Arhivirani meseci</ion-card-title></ion-card-header>
+        <ion-card-content>
+          @for (a of d.archives; track a.month + a.createdAt) {
+            <div class="archive">
+              <div class="run-head">
+                <strong>{{ archiveMonth(a.month) }}</strong>
+                <span>{{ size(a.sizeBytes) }}</span>
+              </div>
+              <p>{{ a.orderCount | number }} {{ ordersWord(a.orderCount) }}, završeno {{ a.completedCount | number }} · promet {{ a.goodsTotal | number:'1.0-0' }} din + kurir {{ a.deliveryFees | number:'1.0-0' }} din</p>
+            </div>
+          }
+        </ion-card-content>
+      </ion-card>
+    }
+
+    <ion-card>
+      <ion-card-header><ion-card-title>Najveće tabele</ion-card-title></ion-card-header>
+      <ion-card-content>
+        <div class="tables">
+          @for (t of d.tables.slice(0, 12); track t.name) {
+            <div class="table-row">
+              <span class="name">{{ t.name }}</span>
+              <span class="rows">≈ {{ t.rows | number }} {{ rowsWord(t.rows) }}</span>
+              <span class="bytes">{{ size(t.bytes) }}</span>
+            </div>
+          }
+        </div>
+      </ion-card-content>
+    </ion-card>
+  }
+</ion-content>

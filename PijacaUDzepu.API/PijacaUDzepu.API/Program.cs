@@ -119,6 +119,21 @@ if (!string.IsNullOrWhiteSpace(sentryDsn))
     });
 }
 
+// Kompresija odgovora (Brotli, pa gzip): JS, CSS i JSON su na telefonu 3–5 puta manji.
+// Najbrža Brotli stepen jer se sažima pri svakom zahtevu; text/event-stream (SignalR) nije na spisku, pa se ne baferuje.
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.Providers.Add<Microsoft.AspNetCore.ResponseCompression.BrotliCompressionProvider>();
+    options.Providers.Add<Microsoft.AspNetCore.ResponseCompression.GzipCompressionProvider>();
+    options.MimeTypes = Microsoft.AspNetCore.ResponseCompression.ResponseCompressionDefaults.MimeTypes
+        .Concat(new[] { "image/svg+xml", "application/manifest+json" });
+});
+builder.Services.Configure<Microsoft.AspNetCore.ResponseCompression.BrotliCompressionProviderOptions>(o =>
+    o.Level = System.IO.Compression.CompressionLevel.Fastest);
+builder.Services.Configure<Microsoft.AspNetCore.ResponseCompression.GzipCompressionProviderOptions>(o =>
+    o.Level = System.IO.Compression.CompressionLevel.Fastest);
+
 var app = builder.Build();
 
 // Jezik poruka (L.T) iz Accept-Language; mora pre ExceptionMiddleware-a da bi važio i za njegovu poruku
@@ -128,6 +143,7 @@ app.Use((context, next) =>
     return next(context);
 });
 app.UseMiddleware<ExceptionMiddleware>();
+app.UseResponseCompression();
 
 if (app.Environment.IsDevelopment())
 {
@@ -141,7 +157,12 @@ app.UseCors("CorsPolicy");
 app.UseMiddleware<SiteLockMiddleware>();
 
 app.UseDefaultFiles();
-app.UseStaticFiles();
+// Keširanje po vrsti fajla (Helpers/StaticCache): heširani fajlovi godinu dana, index.html uvek proveren
+var clientFiles = new StaticFileOptions
+{
+    OnPrepareResponse = ctx => ctx.Context.Response.Headers.CacheControl = StaticCache.For(ctx.Context.Request.Path.Value ?? "")
+};
+app.UseStaticFiles(clientFiles);
 
 var resourcesPath = Path.Combine(builder.Environment.WebRootPath, "Resources");
 if (Directory.Exists(resourcesPath))
@@ -149,7 +170,8 @@ if (Directory.Exists(resourcesPath))
     app.UseStaticFiles(new StaticFileOptions
     {
         FileProvider = new PhysicalFileProvider(resourcesPath),
-        RequestPath = "/Resources"
+        RequestPath = "/Resources",
+        OnPrepareResponse = ctx => ctx.Context.Response.Headers.CacheControl = StaticCache.Immutable
     });
 }
 
@@ -166,7 +188,7 @@ app.MapFallback("/api/{**path}", context =>
     context.Response.StatusCode = StatusCodes.Status404NotFound;
     return Task.CompletedTask;
 });
-app.MapFallbackToFile("index.html");
+app.MapFallbackToFile("index.html", clientFiles);
 
 await Seed.SeedData(app.Services, app.Environment.IsDevelopment());
 

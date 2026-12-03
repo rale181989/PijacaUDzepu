@@ -1,3 +1,4 @@
+import { MotionService } from '../services/motion.service';
 import { Component, OnInit, inject } from '@angular/core';
 import { ProductService } from '../services/product.service';
 import { CartService } from '../services/cart.service';
@@ -34,6 +35,7 @@ export class HomePage implements OnInit {
   favorites = inject(FavoritesService);
   private authService = inject(AuthService);
   private orderService = inject(OrderService);
+  private motion = inject(MotionService);
 
   products: Product[] = [];
   vendors: Vendor[] = [];
@@ -428,7 +430,7 @@ export class HomePage implements OnInit {
     }
   }
 
-  async addSelectedToCart(product: Product) {
+  async addSelectedToCart(product: Product, event?: Event) {
     // "Dodaj" bez biranja količine dodaje 1 (ranije nije radilo ništa)
     const qty = this.getSelectedQty(product.id) || 1;
     const otherMarket = this.cartService.isOtherMarket(product);
@@ -439,6 +441,11 @@ export class HomePage implements OnInit {
     // Stanje može da ograniči količinu: poruka kaže koliko je zaista dodato
     const after = this.cartService.getQuantity(product.id);
     const added = roundQty(after - before);
+    // Slika proizvoda uleti u korpu, korpa se zadrma
+    if (added > 0) {
+      const card = (event?.target as Element | null)?.closest('.product-card');
+      this.motion.flyToCart(card?.querySelector('.product-img'));
+    }
     const amount = (n: number) => `${this.ts.num(n)} ${this.getUnitLabel(product.unit, n)}`;
     const message = added <= 0
       ? this.ts.t('cart.stockFull').replace('{0}', product.name).replace('{1}', amount(after))

@@ -32,6 +32,8 @@ Radi kao web aplikacija i kao Android aplikacija (Capacitor). Produkcija: <https
 - Pristupačnost: dozvoljeno uvećavanje, vidljiv fokus tastature, natpisi na dugmadima za čitače ekrana
 - Obavezna polja u svim formama imaju crvenu zvezdicu (*) uz naziv
 - Font Inter (ugrađen u aplikaciju, radi i bez mreže), čitljive veličine teksta (najmanje 12 px), dugmad bez velikih slova
+- Brzina: server sažima odgovore (Brotli/gzip, 3–6 puta manje podataka), fajlovi aplikacije se keširaju godinu dana (posle deploy-a stiže nova verzija odmah, jer se index.html uvek proverava), slike u listama se učitavaju tek kad dođu na ekran
+- Animacije: slika proizvoda „uleti“ u korpu koja se zadrma, a posle porudžbine kvačica i konfete
 - Sajt može da se instalira kao aplikacija (i na iPhone-u: Safari → Podeli → „Dodaj na početni ekran”); link poslat na WhatsApp/Viber prikazuje logo i opis
 - Zvanični logo (zeleni krug sa tezgom na telefonu) je u meniju, na prijavi i ikonica instalirane aplikacije; ekran pri pokretanju i favicon su iz istog loga; verzija aplikacije piše u „Moj nalog”; u Android aplikaciji meni ima „Zatvori aplikaciju” (ostaje se prijavljen, obaveštenja o porudžbinama stižu i dalje); dok se spisak učitava, prikazuju se sive kartice umesto spinera
 
@@ -64,6 +66,8 @@ Radi kao web aplikacija i kao Android aplikacija (Capacitor). Produkcija: <https
 - Izveštaji: porudžbine, kupci, kuriri (gde i koliko su vozili), prodavci (promet, odbijanja i razlozi, vreme odgovora, ocena) i najprodavaniji proizvodi – za izabrani period ili sve; svaka tabela se izvozi u Excel
 - Upozorenje kada porudžbina predugo čeka prodavca (10 min, posle 15 se sama odbija) ili kurira (20 min); prodavcu ponovo zazvoni
 - Otvorene porudžbine (najstarije prve): porudžbinu koja je slučajno ostala otvorena administrator završava jednim dugmetom; ostaje trag „Zatvorio administrator … · datum” koji vide prodavac, kurir i kupac
+- Podaci (`/admin-data`): veličina baze i najveće tabele, porudžbine po mesecu i procena rasta, poslednja čišćenja i dugme „Pokreni čišćenje sada”. Server svake noći sam briše ono što više ne treba (istekli linkovi, stara odbijanja kurira, neaktivni telefoni, rešeni zahtevi za podršku…), posle 12 meseci iz završenih porudžbina briše lične podatke (ime gosta, telefon, adresu, e-poštu, napomenu; iznosi i stavke ostaju), a uz privatni R2 bucket posle 24 meseca seli stare porudžbine u arhivu po mesecima i u bazi ostavlja zbir meseca. Rokovi: env `Retention__*` (PODESAVANJA.md, odeljak 11)
+- Nedeljni šifrovani backup baze na GitHub-u (`.github/workflows/backup.yml`, čuva se 90 dana; PODESAVANJA.md, odeljak 9a)
 
 **Nalog (sve uloge)**
 - „Zaboravili ste lozinku?” – link za novu lozinku na e-mail (važi 2 sata, jednom)
@@ -118,7 +122,7 @@ npx playwright test                    # sam pokreće API i klijent (ili koristi
 GitHub Actions (`.github/workflows/ci.yml`) pri svakom push-u na Linuxu pokreće API testove nad Postgres-om, lint,
 testove i build klijenta, E2E testove i pravi Docker sliku kakvu objavljuje Render.
 Pokrivaju: podelu korpe po prodavcima i iznose, „prvi kurir dobija porudžbinu”, stanje (bez prodaje preko stanja),
-zatvorenu tezgu, obavezan razlog odbijanja, izveštaje, lozinke, zaključavanje, zaboravljenu lozinku, obavezne telefon i adresu pri registraciji, sliku proizvoda bez ekstenzije u imenu, razdvajanje aktivnih i završenih porudžbina, zabranu kupovine prodavcima i kuririma, nalaze iz testiranja agentima (`docs/testiranje/`), zatvaranje zaostale porudžbine od strane administratora, tok dostave (kurir tek posle potvrde prodavca, a kod više tezgi tek kada odgovore sve), automatsko odbijanje porudžbine bez odgovora, odbijanje korpe sa dve pijace, „nije dostavljeno” sa razlogom i brisanje naloga.
+zatvorenu tezgu, obavezan razlog odbijanja, izveštaje, lozinke, zaključavanje, zaboravljenu lozinku, obavezne telefon i adresu pri registraciji, sliku proizvoda bez ekstenzije u imenu, razdvajanje aktivnih i završenih porudžbina, zabranu kupovine prodavcima i kuririma, nalaze iz testiranja agentima (`docs/testiranje/`), zatvaranje zaostale porudžbine od strane administratora, tok dostave (kurir tek posle potvrde prodavca, a kod više tezgi tek kada odgovore sve), automatsko odbijanje porudžbine bez odgovora, odbijanje korpe sa dve pijace, „nije dostavljeno” sa razlogom, brisanje naloga i održavanje baze (čišćenje, anonimizacija, arhiva, strana „Podaci”) i kompresiju i keširanje.
 
 ## Praćenje grešaka
 Ako je na serveru podešen `SENTRY_DSN`, greške iz produkcije stižu u Sentry (sa detaljima, bez ličnih podataka).

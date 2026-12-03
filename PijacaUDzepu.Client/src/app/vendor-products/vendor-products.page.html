@@ -33,7 +33,7 @@
         <ion-item-sliding>
           <ion-item [routerLink]="['/vendor-product-form', product.id]" [class.off]="!product.isAvailable">
             <ion-thumbnail slot="start">
-              <img [src]="getImageUrl(product.imageUrl)" [alt]="product.name" />
+              <img [src]="getImageUrl(product.imageUrl)" [alt]="product.name" loading="lazy" decoding="async" />
             </ion-thumbnail>
             <ion-label>
               <h2>{{ product.name }} @if (!product.isAvailable) {

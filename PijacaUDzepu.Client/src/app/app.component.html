@@ -119,6 +119,10 @@
             <ion-icon name="bar-chart-outline" slot="start"></ion-icon>
             <ion-label>{{ 'nav.reports' | t }}</ion-label>
           </ion-item>
+          <ion-item routerLink="/admin-data" routerDirection="root" (click)="closeMenu()">
+            <ion-icon name="server-outline" slot="start"></ion-icon>
+            <ion-label>{{ 'nav.data' | t }}</ion-label>
+          </ion-item>
           <ion-item routerLink="/admin-support" routerDirection="root" (click)="closeMenu()">
             <ion-icon name="chatbubbles-outline" slot="start"></ion-icon>
             <ion-label>{{ 'nav.support' | t }}</ion-label>
@@ -249,27 +253,31 @@
 
         @if (authService.hasRole('SuperAdmin')) {
           <span class="nav-divider"></span>
-          <a routerLink="/admin-markets" routerLinkActive="active">
+          <a routerLink="/admin-markets" routerLinkActive="active" class="admin-link" [title]="'nav.markets' | t">
             <ion-icon name="storefront-outline"></ion-icon>
             <span>{{ 'nav.markets' | t }}</span>
           </a>
-          <a routerLink="/admin-vendors" routerLinkActive="active">
+          <a routerLink="/admin-vendors" routerLinkActive="active" class="admin-link" [title]="'nav.vendors' | t">
             <ion-icon name="business-outline"></ion-icon>
             <span>{{ 'nav.vendors' | t }}</span>
           </a>
-          <a routerLink="/admin-users" routerLinkActive="active">
+          <a routerLink="/admin-users" routerLinkActive="active" class="admin-link" [title]="'nav.users' | t">
             <ion-icon name="people-outline"></ion-icon>
             <span>{{ 'nav.users' | t }}</span>
           </a>
-          <a routerLink="/admin-orders" routerLinkActive="active">
+          <a routerLink="/admin-orders" routerLinkActive="active" class="admin-link" [title]="'nav.openOrders' | t">
             <ion-icon name="receipt-outline"></ion-icon>
             <span>{{ 'nav.openOrders' | t }}</span>
           </a>
-          <a routerLink="/admin-reports" routerLinkActive="active">
+          <a routerLink="/admin-reports" routerLinkActive="active" class="admin-link" [title]="'nav.reports' | t">
             <ion-icon name="bar-chart-outline"></ion-icon>
             <span>{{ 'nav.reports' | t }}</span>
           </a>
-          <a routerLink="/admin-support" routerLinkActive="active" class="notif-link">
+          <a routerLink="/admin-data" routerLinkActive="active" class="admin-link" [title]="'nav.data' | t">
+            <ion-icon name="server-outline"></ion-icon>
+            <span>{{ 'nav.data' | t }}</span>
+          </a>
+          <a routerLink="/admin-support" routerLinkActive="active" class="admin-link notif-link" [title]="'nav.support' | t">
             <ion-icon name="chatbubbles-outline"></ion-icon>
             <span>{{ 'nav.support' | t }}</span>
             @if (notificationService.supportOpenCount > 0) {

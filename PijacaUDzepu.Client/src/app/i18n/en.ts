@@ -121,6 +121,7 @@ export const en: Translation = {
   'nav.openOrders': 'Open orders',
   'order.closedByAdmin': 'The order was closed by an administrator',
   'nav.reports': 'Reports',
+  'nav.data': 'Data',
   'pager.prev': 'Previous',
   'pager.next': 'Next',
   'pager.page': 'Page',

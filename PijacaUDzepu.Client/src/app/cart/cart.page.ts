@@ -1,3 +1,4 @@
+import { MotionService } from '../services/motion.service';
 import { Component, OnInit, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { AlertController, ToastController } from '@ionic/angular/lazy';
@@ -33,6 +34,7 @@ export class CartPage implements OnInit {
   private guestOrders = inject(GuestOrdersService);
   private notificationService = inject(NotificationService);
   private productService = inject(ProductService);
+  private motion = inject(MotionService);
 
   items: CartItem[] = [];
   note = '';
@@ -245,12 +247,8 @@ export class CartPage implements OnInit {
         this.note = '';
         this.guestName = '';
         this.address = deliveryAddressOf(this.authService.currentUser);
-        const toast = await this.toastController.create({
-          message: fulfillment === 'Pickup' ? this.ts.t('cart.reserveSuccess') : this.ts.t('cart.orderSuccess'),
-          duration: 3000,
-          color: 'success'
-        });
-        await toast.present();
+        // Umesto zelene poruke na dnu: kvačica i konfete preko ekrana dok se otvara praćenje
+        this.motion.celebrate(fulfillment === 'Pickup' ? this.ts.t('cart.reserveSuccess') : this.ts.t('cart.orderSuccess'));
         const trackingCode = orders[0]?.trackingCode;
         if (this.authService.isLoggedIn) {
           this.router.navigateByUrl('/my-orders');

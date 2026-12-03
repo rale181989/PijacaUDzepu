@@ -43,6 +43,12 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IReportService, ReportService>();
         services.AddScoped<IFavoriteService, FavoriteService>();
         services.AddHostedService<OrderWatchdog>();
+        // Održavanje baze: čišćenje, anonimizacija i arhiva starih porudžbina (DataRetentionService), jednom dnevno
+        services.AddScoped<IDataRetentionService, DataRetentionService>();
+        services.AddHostedService<DataRetentionWorker>();
+        // Arhiva porudžbina samo uz privatni R2 bucket (R2__ArchiveBucket); bez njega stare porudžbine ostaju u bazi
+        if (R2ArchiveStorage.IsConfigured(config))
+            services.AddSingleton<IArchiveStorage, R2ArchiveStorage>();
         // Slike u Cloudflare R2 kad su podešene R2__* env varijable, inače na lokalnom disku
         if (R2ImageStorage.IsConfigured(config))
             services.AddSingleton<IImageStorage, R2ImageStorage>();

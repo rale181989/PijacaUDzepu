@@ -120,6 +120,7 @@ export const sr = {
   'nav.openOrders': 'Otvorene porudžbine',
   'order.closedByAdmin': 'Porudžbinu je zatvorio administrator',
   'nav.reports': 'Izveštaji',
+  'nav.data': 'Podaci',
   'pager.prev': 'Prethodna',
   'pager.next': 'Sledeća',
   'pager.page': 'Strana',

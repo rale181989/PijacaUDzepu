@@ -27,6 +27,8 @@ public class DataContext : IdentityDbContext<User, Role, int,
     public DbSet<Favorite> Favorites => Set<Favorite>();
     public DbSet<StockAlert> StockAlerts => Set<StockAlert>();
     public DbSet<OrderRating> OrderRatings => Set<OrderRating>();
+    public DbSet<MaintenanceRun> MaintenanceRuns => Set<MaintenanceRun>();
+    public DbSet<OrderArchive> OrderArchives => Set<OrderArchive>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -154,6 +156,8 @@ public class DataContext : IdentityDbContext<User, Role, int,
         builder.Entity<Order>(entity =>
         {
             entity.HasIndex(o => o.CheckoutId);
+            // Čišćenje, arhiva i izveštaji traže po datumu
+            entity.HasIndex(o => o.CreatedAt);
             entity.Property(o => o.TotalAmount).HasPrecision(10, 2);
             entity.Property(o => o.DeliveryFee).HasPrecision(10, 2);
             entity.Ignore(o => o.IsGuestOrder);
@@ -247,6 +251,22 @@ public class DataContext : IdentityDbContext<User, Role, int,
                 .WithMany(s => s.Vendors)
                 .HasForeignKey(v => v.StallId)
                 .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        // Održavanje baze (DataRetentionService)
+        builder.Entity<MaintenanceRun>(entity =>
+        {
+            entity.HasIndex(r => r.StartedAt);
+            entity.Property(r => r.Summary).HasMaxLength(2000);
+            entity.Property(r => r.Error).HasMaxLength(2000);
+        });
+        builder.Entity<OrderArchive>(entity =>
+        {
+            entity.HasIndex(a => a.Month);
+            entity.Property(a => a.GoodsTotal).HasColumnType("numeric(14,2)");
+            entity.Property(a => a.DeliveryFees).HasColumnType("numeric(14,2)");
+            entity.Property(a => a.Vendors).HasColumnType("jsonb");
+            entity.Property(a => a.FileKey).HasMaxLength(300);
         });
     }
 }

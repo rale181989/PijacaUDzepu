@@ -121,6 +121,7 @@ export const ru: Translation = {
   'nav.openOrders': 'Открытые заказы',
   'order.closedByAdmin': 'Заказ закрыт администратором',
   'nav.reports': 'Отчёты',
+  'nav.data': 'Данные',
   'pager.prev': 'Назад',
   'pager.next': 'Далее',
   'pager.page': 'Страница',

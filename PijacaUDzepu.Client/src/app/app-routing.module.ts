@@ -52,6 +52,12 @@ const routes: Routes = [
     data: { roles: ['SuperAdmin'] }
   },
   {
+    path: 'admin-data',
+    loadChildren: () => import('./admin-data/admin-data.module').then(m => m.AdminDataPageModule),
+    canActivate: [RoleGuard],
+    data: { roles: ['SuperAdmin'] }
+  },
+  {
     path: 'admin-support',
     loadChildren: () => import('./admin-support/admin-support.module').then(m => m.AdminSupportPageModule),
     canActivate: [RoleGuard],

@@ -323,3 +323,13 @@ ion-menu ion-item-divider {
   white-space: normal;
   line-height: 1.15;
 }
+
+// Admin ima mnogo linkova u gornjem meniju: na ekranima užim od 1600 px samo ikonice (naziv na prelaz mišem),
+// a natpis ostaje uz otvorenu stranu, da se uvek zna gde ste
+@media (max-width: 1599px) {
+  .nav-links a.admin-link {
+    padding: 8px 10px;
+    > span:not(.notif-badge) { display: none; }
+    &.active > span:not(.notif-badge) { display: inline; }
+  }
+}
