@@ -47,6 +47,19 @@ Provera: u Render **Logs** posle restarta stoji `Test nalozi: uključeni (DEMO_A
 ako piše `zaključani (DEMO_ACCOUNTS=nije postavljen)`, varijabla nije sačuvana na pravom servisu.
 Prihvata se i `True`, `1`, `yes`, `da`.
 
+### Privremena lozinka za web stranicu (dok aplikacija nije u produkciji)
+
+Da ne može svako da otvori sajt, pregledač pre ulaska traži korisničko ime i lozinku (standardni prozor pregledača).
+Na Render-u → Environment dodaj:
+
+- [ ] `SiteLock__User` = korisničko ime (npr. `admin`)
+- [ ] `SiteLock__Password` = lozinka (samo na Render-u – nikad u kod ni u poruke)
+
+Bez obe varijable sajt je otvoren kao ranije; za otključavanje ih samo obriši. Zaključana je samo web stranica:
+Android aplikacija (APK), API, obaveštenja i slike rade bez ove lozinke, a podatke i dalje čuva prijava u aplikaciji.
+Pregledač zapamti lozinku do zatvaranja; linkovi iz e-maila (praćenje, nova lozinka) takođe traže ovu lozinku.
+Pri prelasku u produkciju (odeljak 0a) obe varijable se brišu.
+
 `ADMIN_PASSWORD` u demo fazi nije obavezan. Bez njega admin radi sa `admin1234`, a u Render logu pri svakom
 pokretanju stoji upozorenje – to je očekivano dok traje demo. Imaj na umu da je `admin1234` zapisan u README-u,
 pa ko zna adresu aplikacije može da uđe kao admin; u demo podacima nema ničeg pravog, pa to sada nije problem.
@@ -65,6 +78,7 @@ Redom, pre nego što aplikaciju dobiju pravi kupci i prodavci. Stavke označene 
 - [ ] `ADMIN_PASSWORD` na Render-u = jaka lozinka (najmanje 8 znakova, bar jedno malo slovo).
       Pri pokretanju server zameni `admin1234` ovom lozinkom; posle se prijavljuješ njom.
 - [ ] **Obriši** `DEMO_ACCOUNTS` sa Render-a. Test nalozi se pri pokretanju sami zaključaju.
+- [ ] **Obriši** `SiteLock__User` i `SiteLock__Password` sa Render-a, da sajt bude otvoren kupcima.
 - [ ] 🤖 Uklanjanje demo prodavaca, tezgi, proizvoda i test porudžbina iz baze (četiri pijace ostaju).
       Uradi backup/granu baze na Neon-u pre toga (odeljak 9).
 - [ ] 🤖 Iz README-a izbaciti demo lozinke.

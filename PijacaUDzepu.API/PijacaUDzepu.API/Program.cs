@@ -137,6 +137,9 @@ if (app.Environment.IsDevelopment())
 
 app.UseCors("CorsPolicy");
 
+// Privremena lozinka za web stranicu (SiteLock__User / SiteLock__Password); API i slike ostaju otvoreni
+app.UseMiddleware<SiteLockMiddleware>();
+
 app.UseDefaultFiles();
 app.UseStaticFiles();
 

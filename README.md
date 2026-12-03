@@ -67,6 +67,7 @@ Radi kao web aplikacija i kao Android aplikacija (Capacitor). Produkcija: <https
 - Administrator može postaviti privremenu lozinku korisniku bez e-maila
 
 **Bezbednost**
+- Dok aplikacija nije u produkciji, web stranica može da se zaključa lozinkom (`SiteLock__User`/`SiteLock__Password` na Render-u, standardni prozor pregledača); Android aplikacija i API rade bez nje
 - Lozinke najmanje 8 znakova; posle 10 pogrešnih pokušaja prijava se zaključava na 15 minuta, ali samo sa uređaja/adrese sa koje su stigli (napadač ne može da zaključa tuđi nalog)
 - Ograničen broj pokušaja prijave po IP adresi
 - U produkciji nema test naloga; admin lozinka iz `ADMIN_PASSWORD`
