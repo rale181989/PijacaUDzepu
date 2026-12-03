@@ -99,3 +99,104 @@ app-footer {
 @media (max-width: 360px) {
   ion-toolbar ion-title { font-size: 17px; }
 }
+
+// ───────────── Izgled i sitne animacije ─────────────
+// Zaglavlje: blagi preliv zelene iz logoa
+// (Ionic za color="primary" crta svoju pozadinu, pa preliv ide na njen deo "background")
+ion-toolbar[color="primary"]::part(background) {
+  background: var(--app-header-gradient);
+}
+
+// Početna na računaru: gornji meni već ima logo i naziv, pa je traka "Pijaca u Džepu" ispod njega suvišna
+// (na telefonu ostaje: u njoj su meni i korpa)
+@media (min-width: 768px) {
+  ion-header.home-header { display: none; }
+}
+
+// Kartice: meka senka i veće zaobljenje svuda (proizvodi, pijace, porudžbine)
+ion-card {
+  border-radius: var(--app-radius);
+  box-shadow: var(--app-shadow);
+}
+
+// Animacije samo ako korisnik u telefonu/sistemu nije isključio animacije
+@media (prefers-reduced-motion: no-preference) {
+  // Kartice proizvoda se pri učitavanju blago pojave, jedna za drugom (--i = redni broj u redu, iz šablona)
+  .product-card {
+    animation: app-rise 0.42s var(--app-ease) backwards;
+    animation-delay: calc(var(--i, 0) * 45ms);
+    transition: transform 0.25s var(--app-ease), box-shadow 0.25s var(--app-ease);
+  }
+  .market-card, .order-card {
+    animation: app-rise 0.42s var(--app-ease) backwards;
+    transition: transform 0.25s var(--app-ease), box-shadow 0.25s var(--app-ease);
+  }
+
+  // Računar (miš): kartica se malo podigne, slika se lagano uveća
+  @media (hover: hover) and (pointer: fine) {
+    .product-card:hover, .market-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--app-shadow-hover);
+    }
+    .product-card .product-img { transition: transform 0.5s var(--app-ease); }
+    .product-card:hover .product-img { transform: scale(1.05); }
+  }
+
+  // Dodir: dugmad se malo "utisnu" (osećaj pravog dugmeta)
+  ion-button {
+    transition: transform 0.12s ease;
+    &:active { transform: scale(0.97); }
+  }
+
+  // Srce za omiljeno: "poskoči" kad se dodirne
+  .product-card .fav-btn {
+    transition: transform 0.15s ease;
+    &:active { transform: scale(0.85); }
+    ion-icon[name="heart"] { animation: app-pop 0.35s var(--app-ease); }
+  }
+
+  // "U korpi: 2 kg" se pojavi sa blagim treptajem zelene
+  .product-card .in-cart:not(.empty) { animation: app-fade 0.3s ease both; }
+}
+
+@keyframes app-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes app-pop {
+  0% { transform: scale(0.6); }
+  60% { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
+@keyframes app-fade {
+  from { opacity: 0; transform: translateY(-3px); }
+  to { opacity: 1; transform: none; }
+}
+
+// ───────────── Obavezna polja: crvena zvezdica uz naziv ─────────────
+// Svako polje sa atributom required (ili klasom req, kad je obavezno bez Angular provere, npr. adresa za kurira)
+// dobija " *" iza naziva. ion-input/ion-textarea crtaju naziv u svom DOM-u (.label-text), ion-select u shadow DOM-u (::part(label)).
+ion-input:is([required], .req) .label-text::after,
+ion-textarea:is([required], .req) .label-text::after,
+ion-select:is([required], .req)::part(label)::after {
+  content: '\00a0*'; // neprelomni razmak: u ion-select se obični razmak gubi
+  color: var(--ion-color-danger);
+  font-weight: 600;
+}
+
+// ───────────── Tipografija ─────────────
+// Font je Inter (--ion-font-family u variables.scss). Najmanji tekst je 12 px, sporedni 13, osnovni 15–16, naslovi 20+.
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+// Dugmad i kartice (tabovi) bez VELIKIH SLOVA, kao u današnjim aplikacijama: lakše se čita, dugi natpisi se ne lome
+ion-button, ion-segment-button, ion-tab-button {
+  text-transform: none;
+  letter-spacing: 0;
+}
+ion-button { font-weight: 600; }
+ion-button:not([size="small"]):not(.button-small) { font-size: 15px; }
+// Cene i iznosi: cifre iste širine, pa se brojevi poravnaju
+.product-price, .total, .amount, ion-note { font-variant-numeric: tabular-nums; }

@@ -1,4 +1,5 @@
-<ion-header>
+<!-- Na računaru (≥768 px) gornji meni već ima logo i naziv, pa se ova traka ne prikazuje (global.scss) -->
+<ion-header class="home-header">
   <ion-toolbar color="primary">
     <ion-buttons slot="start">
       <ion-menu-button></ion-menu-button>
@@ -357,7 +358,7 @@
       <ion-grid>
         <ion-row>
           @for (product of products; track product) {
-            <ion-col size="6" size-md="4" size-lg="3">
+            <ion-col size="6" size-md="4" size-lg="3" class="product-col" [style.--i]="$index % 8">
               <ion-card class="product-card">
                 <div class="product-img-wrap" [class.unavailable]="!product.isAvailable">
                   <img [src]="getImageUrl(product.imageUrl)" [alt]="product.name" class="product-img"
@@ -368,18 +369,23 @@
                     </button>
                   </div>
                   <ion-card-content>
-                    <span class="product-category-badge">{{ getCategoryLabel(product.category) }}</span>
-                    @if (product.productClass) {
-                      <span class="product-class-badge">{{ 'productClass.' + product.productClass | t }}</span>
-                    }
+                    <div class="product-badges">
+                      <span class="product-category-badge">{{ getCategoryLabel(product.category) }}</span>
+                      @if (product.productClass) {
+                        <span class="product-class-badge">{{ 'productClass.' + product.productClass | t }}</span>
+                      }
+                    </div>
                     <div class="product-name-row">
                       <h3 class="product-name">{{ product.name }}</h3>
                     </div>
                     <p class="product-vendor">{{ product.vendorName }}</p>
+                    <!-- Red za ocenu postoji i bez ocene (prazan), da sve kartice u redu imaju isti raspored -->
                     @if (product.vendorRating) {
                       <p class="product-rating">
                         ★ {{ product.vendorRating | number:'1.1-1' }} <span>({{ product.vendorRatingCount }})</span>
                       </p>
+                    } @else {
+                      <p class="product-rating empty" aria-hidden="true">&nbsp;</p>
                     }
                     <p class="product-location">{{ product.marketName }}@if (product.stallLabel) {
                       <span> · {{ 'home.stall' | t }} {{ product.stallLabel }}</span>
@@ -393,6 +399,8 @@
                     @if (product.note) {
                       <p class="product-note">{{ product.note }}</p>
                     }
+                    <!-- Cena, količina i "Dodaj" su uvek na dnu kartice: u istoj liniji u celom redu, bez obzira na tekst iznad -->
+                    <div class="card-bottom">
                     <p class="product-price">{{ product.price | number:'1.0-0' }} {{ 'din' | t }}/{{ getUnitLabel(product.unit) }}</p>
                     @if (!product.isAvailable) {
                       <div class="out-of-stock">
@@ -425,13 +433,17 @@
                         <ion-icon name="add-outline" slot="icon-only"></ion-icon>
                       </ion-button>
                     </div>
+                    <!-- Mesto za "U korpi" je rezervisano, pa se dugme ne pomera kad se proizvod doda -->
                     @if (inCart(product.id) > 0) {
                       <p class="in-cart">{{ 'home.inCart' | t }}: {{ inCart(product.id) | number:'1.0-2' }} {{ getUnitLabel(product.unit, inCart(product.id)) }}</p>
+                    } @else {
+                      <p class="in-cart empty" aria-hidden="true">&nbsp;</p>
                     }
                     <ion-button expand="block" size="small" (click)="addSelectedToCart(product)" [disabled]="product.vendorOpen === false || !product.isAvailable">
                       <ion-icon name="cart-outline" slot="start"></ion-icon>
                       {{ 'home.add' | t }}
                     </ion-button>
+                    </div>
                   </ion-card-content>
                 </ion-card>
               </ion-col>

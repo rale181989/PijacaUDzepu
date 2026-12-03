@@ -16,6 +16,8 @@ Radi kao web aplikacija i kao Android aplikacija (Capacitor). Produkcija: <https
 - Rezervacija (preuzimanje na tezgi) ili dostava kurirom
 - Registracija traži telefon i adresu (sprat i stan opciono); upisuju se sami u korpu, a menjaju se u „Moj nalog”
 - Praćenje porudžbine bez naloga (link, opciono e-mail), statusi uživo
+- Savremen izgled: topla svetla podloga, bele kartice sa mekom senkom, zaglavlje sa prelivom zelene iz logoa, svetle oznake grupa; sitne animacije (kartice se blago pojave, na računaru se podignu pod mišem, dugmad se „utisnu”, srce „poskoči”) koje se gase kad je u sistemu isključeno pokretanje
+- Kartice proizvoda u istom redu su jednake visine, a cena i „Dodaj” su uvek poravnati na dnu (i kad neki proizvod nema ocenu ili ima duži naziv)
 - Na početnoj kratko „Kako radi”; „Dodaj” odmah dodaje 1; − i + menjaju za pola kilograma ili litra (komadi, veze i pakovanja idu po jedan), a kartica pokazuje koliko je u korpi; dostava kurirom se plaća jednom po porudžbini (pijaci), bez obzira na broj tezgi
 - Pretraga razume jedninu i sitne greške („jabuka” nalazi „Jabuke”); filter nudi samo grupe i tezge u kojima ima robe
 - Korpa: prodavac, pijaca i tezga uz svaku stavku, ukupno sa dostavom, šta još treba upisati; posle poručivanja „Hvala!” i ukupan iznos cele kupovine
@@ -28,6 +30,8 @@ Radi kao web aplikacija i kao Android aplikacija (Capacitor). Produkcija: <https
 - „Poruči ponovo” – stavke prethodne porudžbine u korpu
 - Jezici: srpski, engleski, ruski – i poruke o greškama sa servera stižu na izabranom jeziku; iznosi u srpskom formatu („1.200 din”), ispravna množina („2 stavke”)
 - Pristupačnost: dozvoljeno uvećavanje, vidljiv fokus tastature, natpisi na dugmadima za čitače ekrana
+- Obavezna polja u svim formama imaju crvenu zvezdicu (*) uz naziv
+- Font Inter (ugrađen u aplikaciju, radi i bez mreže), čitljive veličine teksta (najmanje 12 px), dugmad bez velikih slova
 - Sajt može da se instalira kao aplikacija (i na iPhone-u: Safari → Podeli → „Dodaj na početni ekran”); link poslat na WhatsApp/Viber prikazuje logo i opis
 - Zvanični logo (zeleni krug sa tezgom na telefonu) je u meniju, na prijavi i ikonica instalirane aplikacije; ekran pri pokretanju i favicon su iz istog loga; verzija aplikacije piše u „Moj nalog”; u Android aplikaciji meni ima „Zatvori aplikaciju” (ostaje se prijavljen, obaveštenja o porudžbinama stižu i dalje); dok se spisak učitava, prikazuju se sive kartice umesto spinera
 

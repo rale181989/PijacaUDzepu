@@ -62,15 +62,15 @@
     <form (ngSubmit)="changePassword()">
       <ion-item>
         <ion-input [label]="'account.current' | t" labelPlacement="floating" type="password"
-        [(ngModel)]="currentPassword" name="currentPassword"></ion-input>
+        [(ngModel)]="currentPassword" name="currentPassword" class="req"></ion-input>
       </ion-item>
       <ion-item>
         <ion-input [label]="'reset.password' | t" labelPlacement="floating" type="password"
-        [(ngModel)]="newPassword" name="newPassword" minlength="8"></ion-input>
+        [(ngModel)]="newPassword" name="newPassword" minlength="8" class="req"></ion-input>
       </ion-item>
       <ion-item>
         <ion-input [label]="'reset.confirm' | t" labelPlacement="floating" type="password"
-        [(ngModel)]="confirmPassword" name="confirmPassword"></ion-input>
+        [(ngModel)]="confirmPassword" name="confirmPassword" class="req"></ion-input>
       </ion-item>
       @if (confirmPassword && !passwordsMatch) {
         <p class="error-text">{{ 'reset.mismatch' | t }}</p>

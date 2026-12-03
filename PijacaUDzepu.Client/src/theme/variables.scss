@@ -54,4 +54,19 @@
   --ion-color-light-contrast-rgb: 0, 0, 0;
   --ion-color-light-shade: #d8d8d8;
   --ion-color-light-tint: #f6f6f6;
+
+  // Izgled: topla, svetla podloga strane (bele kartice "iskoče"), tamniji tekst, meke senke i zaobljenja.
+  // Zelena je iz logoa (#488947 → #A5CB52); --app-* vrednosti koriste global.scss i stranice.
+  // Font: Inter (ugrađen preko @fontsource-variable/inter u angular.json, radi i u APK-u bez mreže; latinica sa č ć š ž đ i ćirilica)
+  --ion-font-family: 'Inter Variable', 'Inter', Roboto, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --ion-background-color: #f6f8f3;
+  --ion-background-color-rgb: 246, 248, 243;
+  --ion-text-color: #1f2a1f;
+  --ion-text-color-rgb: 31, 42, 31;
+  --ion-card-background: #ffffff;
+  --app-header-gradient: linear-gradient(120deg, #2e7d32 0%, #3d8b3d 55%, #5a9e43 100%);
+  --app-radius: 16px;
+  --app-shadow: 0 1px 2px rgba(20, 40, 20, 0.06), 0 6px 18px rgba(20, 40, 20, 0.07);
+  --app-shadow-hover: 0 2px 4px rgba(20, 40, 20, 0.08), 0 14px 30px rgba(20, 40, 20, 0.12);
+  --app-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }

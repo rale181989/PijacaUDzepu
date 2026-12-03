@@ -27,7 +27,7 @@
       </ion-item>
       <ion-item>
         <ion-select label="Jedinica mere" labelPlacement="floating"
-          [(ngModel)]="model.unit" name="unit" interface="popover">
+          [(ngModel)]="model.unit" name="unit" interface="popover" class="req">
           <ion-select-option value="Kg">Kilogram (kg)</ion-select-option>
           <ion-select-option value="Gram">Gram (g)</ion-select-option>
           <ion-select-option value="Komad">Komad</ion-select-option>
@@ -40,7 +40,7 @@
       </ion-item>
       <ion-item>
         <ion-select label="Kategorija" labelPlacement="floating"
-          [(ngModel)]="model.category" name="category" interface="popover">
+          [(ngModel)]="model.category" name="category" interface="popover" class="req">
           @for (c of categories; track c) {
             <ion-select-option [value]="c.value">{{ c.label }}</ion-select-option>
           }

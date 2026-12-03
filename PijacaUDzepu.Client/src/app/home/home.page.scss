@@ -15,9 +15,11 @@
 }
 
 .filters-bar {
-  background: var(--ion-color-light);
+  // Svetla nijansa zelene: prelaz između tamnog zaglavlja i svetlih kartica; polja ostaju bela
+  background: linear-gradient(180deg, #e2eedb 0%, #edf4e8 100%);
   padding: 10px 12px 6px;
-  border-bottom: 1px solid var(--ion-color-light-shade);
+  border-bottom: 1px solid rgba(var(--ion-color-primary-rgb), 0.15);
+  ion-searchbar { --background: #fff; }
 
   .filter-row {
     display: flex;
@@ -111,7 +113,14 @@
   }
 }
 
+// Sve kartice u redu iste visine (kao kod velikih prodavnica): kolona je flex, kartica se pruži do visine reda,
+// a blok sa cenom, količinom i "Dodaj" (.card-bottom) je zalepljen za dno
+.product-col { display: flex; }
+
 .product-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   margin: 4px;
   border-radius: 12px;
   overflow: hidden;
@@ -133,16 +142,28 @@
 
   ion-card-content {
     padding: 8px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
   }
+
+  .card-bottom { margin-top: auto; }
+  // "Dodaj": veći natpis od ostale male dugmadi, glavna radnja kartice
+  .card-bottom > ion-button[expand="block"] { font-size: 15px; min-height: 38px; }
+  // Oznake grupe i klase u jednom redu (kartica je kolona, pa bi se inače razvukle preko cele širine)
+  .product-badges { display: flex; flex-wrap: wrap; align-items: flex-start; }
+  .product-rating.empty, .in-cart.empty { visibility: hidden; }
+  .product-vendor, .product-location { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   .product-category-badge {
     display: inline-block;
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 600;
     padding: 2px 8px;
     border-radius: 10px;
-    background: var(--ion-color-primary-tint);
-    color: var(--ion-color-primary-contrast, #fff);
+    // Svetla "pilula" umesto pune zelene trake
+    background: rgba(var(--ion-color-primary-rgb), 0.12);
+    color: var(--ion-color-primary-shade);
     margin-bottom: 4px;
   }
 
@@ -166,21 +187,21 @@
   }
   .product-stock {
     margin: 0 0 2px;
-    font-size: 12px;
+    font-size: 13px;
     color: var(--ion-color-medium);
     &.low { color: var(--ion-color-danger); font-weight: 600; }
   }
   .product-rating {
     margin: 0 0 2px;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
     color: #b8860b;
     span { font-weight: 400; color: var(--ion-color-medium); }
   }
   .out-of-stock {
     margin: 4px 0;
-    span { display: block; font-size: 12px; font-weight: 600; color: var(--ion-color-medium); }
-    ion-button { margin: 4px 0 0; --padding-start: 6px; --padding-end: 6px; font-size: 11px; white-space: normal; }
+    span { display: block; font-size: 13px; font-weight: 600; color: var(--ion-color-medium); }
+    ion-button { margin: 4px 0 0; --padding-start: 6px; --padding-end: 6px; font-size: 13px; white-space: normal; }
   }
 
   // Tezga trenutno ne prima porudžbine (radno vreme, neradni dan, pauza)
@@ -189,7 +210,7 @@
     align-items: center;
     gap: 4px;
     margin: 2px 0 4px;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
     color: var(--ion-color-danger);
     ion-icon { font-size: 14px; flex-shrink: 0; }
@@ -198,7 +219,7 @@
   // Klasa (I, II, III) - samo ako ju je prodavac izabrao
   .product-class-badge {
     display: inline-block;
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 600;
     padding: 1px 7px;
     border-radius: 10px;
@@ -215,8 +236,9 @@
   }
 
   .product-name {
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 600;
+    color: var(--ion-text-color);
     margin: 0;
     white-space: nowrap;
     overflow: hidden;
@@ -226,23 +248,22 @@
   }
 
   .product-vendor {
-    font-size: 11px;
+    font-size: 13px;
     color: var(--ion-color-medium);
     margin: 0 0 2px;
   }
 
   .product-location {
-    font-size: 10px;
+    font-size: 12px;
     color: var(--ion-color-medium);
     margin: 0 0 2px;
-    font-style: italic;
   }
 
   .product-phone {
     display: flex;
     align-items: center;
     gap: 4px;
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 500;
     color: var(--ion-color-dark);
     margin: 4px 0;
@@ -259,21 +280,22 @@
   }
 
   .product-note {
-    font-size: 10px;
+    font-size: 12px;
     color: var(--ion-color-tertiary, #6a5acd);
     margin: 0 0 4px;
     font-style: italic;
   }
 
   .product-price {
-    font-size: 16px;
+    font-size: 18px;
     font-weight: 700;
+    letter-spacing: -0.2px;
     color: var(--ion-color-primary);
     margin: 0 0 4px;
   }
 
   .product-unit-price {
-    font-size: 12px;
+    font-size: 13px;
     color: var(--ion-color-medium);
     margin: -2px 0 4px;
   }
@@ -399,7 +421,7 @@ app-footer {
   }
   ion-button { margin: 8px 0 0; font-weight: 600; }
 }
-.in-cart{margin:2px 0 4px;text-align:center;font-size:12px;font-weight:600;color:var(--ion-color-primary)}
+.in-cart{margin:2px 0 4px;text-align:center;font-size:13px;font-weight:600;color:var(--ion-color-primary)}
 
 // Izbor pijace pre ponude
 .market-picker {

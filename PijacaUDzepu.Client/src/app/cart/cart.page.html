@@ -79,16 +79,24 @@
           [(ngModel)]="phone" required></ion-input>
         </ion-item>
         @if (!authService.isLoggedIn) {
-          <ion-item>
-            <ion-input [label]="'cart.email' | t" labelPlacement="floating" type="email"
-              [(ngModel)]="guestEmail" [helperText]="'cart.emailHint' | t"
-              [errorText]="'cart.emailInvalid' | t"
-            [class.ion-invalid]="!emailValid" [class.ion-touched]="!emailValid"></ion-input>
-          </ion-item>
+          <!-- Objašnjenje polja je oblačić iznad njega (umesto podvučenog teksta ispod), uvek vidljiv -->
+          <div class="hint-wrap">
+            <div class="field-hint" [class.active]="emailFocused" id="email-hint" role="note">
+              <ion-icon name="mail-outline" aria-hidden="true"></ion-icon>
+              <span>{{ 'cart.emailHint' | t }}</span>
+            </div>
+            <ion-item>
+              <ion-input [label]="'cart.email' | t" labelPlacement="floating" type="email"
+                [(ngModel)]="guestEmail" [errorText]="'cart.emailInvalid' | t"
+                (ionFocus)="emailFocused = true" (ionBlur)="emailFocused = false"
+                [attr.aria-describedby]="'email-hint'"
+              [class.ion-invalid]="!emailValid" [class.ion-touched]="!emailValid"></ion-input>
+            </ion-item>
+          </div>
         }
         <ion-item>
           <ion-input [label]="'cart.deliveryAddressCourier' | t" labelPlacement="floating"
-            [(ngModel)]="address"
+            [(ngModel)]="address" class="req"
           [placeholder]="'cart.addressPlaceholder' | t"></ion-input>
         </ion-item>
       </div>

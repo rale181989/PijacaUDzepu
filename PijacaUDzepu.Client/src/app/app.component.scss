@@ -81,7 +81,7 @@ ion-menu ion-item-divider {
 // Desktop nav bar
 .desktop-nav {
   display: none;
-  background: var(--ion-color-primary);
+  background: var(--app-header-gradient, var(--ion-color-primary));
   color: #fff;
   position: fixed;
   top: 0;

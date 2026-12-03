@@ -280,7 +280,7 @@ export const sr = {
   'cart.browse': 'Pregledaj proizvode',
   'cart.orderData': 'Podaci za porudžbinu',
   'cart.email': 'E-mail (opciono)',
-  'cart.emailHint': 'Pošaljemo vam link za praćenje porudžbine',
+  'cart.emailHint': 'Poslaćemo vam link za praćenje porudžbine.',
   'cart.emailInvalid': 'Unesite ispravnu e-mail adresu',
   'track.forget': 'Ukloni sa ovog uređaja',
   'track.forgetConfirm': 'Porudžbina se više neće prikazivati na ovom uređaju. Link za praćenje i dalje radi.',

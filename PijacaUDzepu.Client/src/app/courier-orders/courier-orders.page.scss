@@ -108,7 +108,7 @@
   background: rgba(var(--ion-color-success-rgb), 0.12);
   > ion-icon { font-size: 22px; color: var(--ion-color-success); flex-shrink: 0; }
   div { flex: 1; min-width: 0; }
-  p { margin: 2px 0 0; font-size: 12px; color: var(--ion-color-medium); }
+  p { margin: 2px 0 0; font-size: 13px; color: var(--ion-color-medium); }
 }
 .order-card.grouped { border-left: 3px solid var(--ion-color-success); }
 
@@ -133,7 +133,7 @@
   .stat.warn { background: rgba(var(--ion-color-warning-rgb), 0.15); }
   .stat.ok { background: rgba(var(--ion-color-success-rgb), 0.12); }
   .value { font-size: 22px; font-weight: 700; }
-  .label { font-size: 12px; color: var(--ion-color-medium); }
+  .label { font-size: 13px; color: var(--ion-color-medium); }
   .row { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--ion-color-light); }
   .muted { color: var(--ion-color-medium); font-size: 13px; }
 }

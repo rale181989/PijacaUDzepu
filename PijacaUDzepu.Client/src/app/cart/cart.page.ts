@@ -41,6 +41,8 @@ export class CartPage implements OnInit {
 
   guestName = '';
   guestEmail = '';
+  // Oblačić iznad polja za e-mail je malo jači dok je polje u fokusu
+  emailFocused = false;
   phone = '';
   address = '';
   courierFee = 0;

@@ -283,7 +283,7 @@ export const en: Translation = {
   'cart.browse': 'Browse products',
   'cart.orderData': 'Order details',
   'cart.email': 'Email (optional)',
-  'cart.emailHint': 'We will send you a link to track your order',
+  'cart.emailHint': 'We will send you a link to track your order.',
   'cart.emailInvalid': 'Enter a valid email address',
   'track.forget': 'Remove from this device',
   'track.forgetConfirm': 'The order will no longer be shown on this device. The tracking link still works.',
