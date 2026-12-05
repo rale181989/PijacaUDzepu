@@ -99,9 +99,17 @@ public class StallLocationTests
         var same = await Api.Read<JsonElement>(await bojan.Send(HttpMethod.Put, "/api/vendors/my-vendor", Profile(originalStall)));
         Assert.Equal(lat, same.GetProperty("stallLatitude").GetDouble(), 4);
 
-        var moved = await Api.Read<JsonElement>(await bojan.Send(HttpMethod.Put, "/api/vendors/my-vendor", Profile(null)));
+        // Prodavac sam ne može da promeni tezgu (SW4): zahtev se prihvata, ali tezga i tačka ostaju
+        var self = await Api.Read<JsonElement>(await bojan.Send(HttpMethod.Put, "/api/vendors/my-vendor", Profile(null)));
+        Assert.Equal(originalStall, self.GetProperty("stallId").ValueKind == JsonValueKind.Null ? null : self.GetProperty("stallId").GetInt32());
+        Assert.Equal(lat, self.GetProperty("stallLatitude").GetDouble(), 4);
+
+        // Tezgu menja administrator: tada se tačka briše
+        var admin = await _factory.As("admin", "admin1234");
+        var vendorId = me.GetProperty("id").GetInt32();
+        var moved = await Api.Read<JsonElement>(await admin.Send(HttpMethod.Put, $"/api/vendors/{vendorId}", Profile(null)));
         Assert.Equal(JsonValueKind.Null, moved.GetProperty("stallLatitude").ValueKind);
-        (await bojan.Send(HttpMethod.Put, "/api/vendors/my-vendor", Profile(originalStall))).EnsureSuccessStatusCode();
+        (await admin.Send(HttpMethod.Put, $"/api/vendors/{vendorId}", Profile(originalStall))).EnsureSuccessStatusCode();
     }
 
     // LP4, LP5: pijaca bez centra ne prima tačku; centar mora biti u Srbiji (zamenjene koordinate se odbijaju)

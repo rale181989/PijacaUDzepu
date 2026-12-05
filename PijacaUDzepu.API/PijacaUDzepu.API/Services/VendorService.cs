@@ -73,11 +73,29 @@ public class VendorService : IVendorService
         return MapToDto(vendor);
     }
 
-    public async Task<VendorDto> UpdateVendor(int id, VendorInputDto dto)
+    // canChangeLocation: pijacu i tezgu menja samo administrator; prodavac u svom profilu ih ne može promeniti, inače bi
+    // mogao da se predstavi na tuđoj tezgi ili pijaci (agenti SW4)
+    public async Task<VendorDto> UpdateVendor(int id, VendorInputDto dto, bool canChangeLocation = true)
     {
         var vendor = await _context.Vendors.Include(v => v.Market).Include(v => v.Stall)
             .FirstOrDefaultAsync(v => v.Id == id)
             ?? throw new KeyNotFoundException(L.T("Prodavac nije pronađen."));
+
+        if (!canChangeLocation)
+        {
+            dto.MarketId = vendor.MarketId;
+            dto.StallId = vendor.StallId;
+        }
+        else if (dto.StallId.HasValue)
+        {
+            // Tezga mora biti na izabranoj pijaci i slobodna (ne pripada drugom prodavcu)
+            var stall = await _context.Stalls.Where(s => s.Id == dto.StallId.Value).Select(s => new { s.MarketId }).FirstOrDefaultAsync()
+                ?? throw new KeyNotFoundException(L.T("Tezga nije pronađena"));
+            if (stall.MarketId != dto.MarketId)
+                throw new InvalidOperationException(L.T("Tezga nije na izabranoj pijaci."));
+            if (await _context.Vendors.AnyAsync(v => v.StallId == dto.StallId && v.Id != id))
+                throw new InvalidOperationException(L.T("Tezga je već dodeljena drugom prodavcu."));
+        }
 
         // Druga pijaca ili tezga: stara tačka na mapi više ne važi (prodavac je ponovo postavlja na novoj tezgi)
         if (vendor.MarketId != dto.MarketId || vendor.StallId != dto.StallId)

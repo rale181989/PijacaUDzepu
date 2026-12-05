@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using PijacaUDzepu.API.Helpers;
 using PijacaUDzepu.API.Models.Enums;
 
 namespace PijacaUDzepu.API.Models.DTO.Input;
@@ -14,6 +15,7 @@ public class OrderInputDto
 {
     [Required]
     [MinLength(1, ErrorMessage = "Korpa je prazna.")]
+    [MaxLength(ApiLimits.MaxCartItems, ErrorMessage = "Korpa može imati najviše 100 stavki.")]
     public List<OrderItemInputDto> Items { get; set; } = new();
 
     [MaxLength(500, ErrorMessage = "Napomena može imati najviše 500 znakova.")]
@@ -35,6 +37,7 @@ public class GuestOrderInputDto
 {
     [Required]
     [MinLength(1, ErrorMessage = "Korpa je prazna.")]
+    [MaxLength(ApiLimits.MaxCartItems, ErrorMessage = "Korpa može imati najviše 100 stavki.")]
     public List<OrderItemInputDto> Items { get; set; } = new();
 
     [MaxLength(500, ErrorMessage = "Napomena može imati najviše 500 znakova.")]

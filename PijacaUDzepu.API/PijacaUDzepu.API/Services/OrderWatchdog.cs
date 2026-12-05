@@ -66,6 +66,9 @@ public class OrderWatchdog : BackgroundService
                 // Ima li u korpi još tezgi (tada ostala roba kreće bez ove)
                 Others = o.CheckoutId != null && context.Orders.Any(x => x.CheckoutId == o.CheckoutId && x.Id != o.Id)
             })
+            // Najviše 100 po krugu (najstarije prve): masovni spam ne sme da zaglavi krug, pa ni automatsko odbijanje (SO2)
+            .OrderBy(o => o.Since)
+            .Take(100)
             .ToListAsync();
         if (waiting.Count == 0) return;
 
@@ -79,7 +82,6 @@ public class OrderWatchdog : BackgroundService
             var reason = o.Status == OrderStatus.Pending ? "čeka prodavca" : "čeka kurira";
             await hub.Clients.Group(SupportService.AdminsGroup).SendAsync("OrderWaiting",
                 new { orderId = o.Id, vendorName = o.VendorName, reason, minutes });
-            await push.SendToUsers(adminIds, $"Porudžbina #{o.Id} {reason}", $"{o.VendorName} · {minutes} min", "/admin-reports");
 
             // Prodavcu ponovo zazvoni (porudžbina na čekanju)
             if (o.Status == OrderStatus.Pending)
@@ -107,6 +109,13 @@ public class OrderWatchdog : BackgroundService
                 }
             }
         }
+
+        // Adminu jedno zbirno obaveštenje po krugu, ne po porudžbini (stotine push poruka kod spama, SO2)
+        var first = waiting[0];
+        await push.SendToUsers(adminIds,
+            waiting.Count == 1 ? $"Porudžbina #{first.Id} predugo čeka" : $"{waiting.Count} porudžbina predugo čeka",
+            waiting.Count == 1 ? $"{first.VendorName}" : string.Join(", ", waiting.Take(5).Select(o => "#" + o.Id)) + (waiting.Count > 5 ? "…" : ""),
+            "/admin-reports");
 
         var ids = waiting.Select(o => o.Id).ToList();
         await context.Orders.Where(o => ids.Contains(o.Id))

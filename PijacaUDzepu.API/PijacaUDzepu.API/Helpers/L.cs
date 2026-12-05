@@ -42,6 +42,13 @@ public static class L
         ["Početni datum mora biti pre krajnjeg."] = ("The start date must be before the end date.", "Начальная дата должна быть раньше конечной."),
         ["Stanje za ovu jedinicu mora biti ceo broj."] = ("Stock for this unit must be a whole number.", "Остаток для этой единицы должен быть целым числом."),
         ["Porudžbina još nije završena, pa ne može da se obriše."] = ("The order is not finished yet, so it cannot be deleted.", "Заказ ещё не завершён, поэтому его нельзя удалить."),
+        ["Ova lozinka je previše česta. Izaberite drugu."] = ("This password is too common. Choose another one.", "Этот пароль слишком распространён. Выберите другой."),
+        ["Korpa može imati najviše 100 stavki."] = ("The cart can have at most 100 items.", "В корзине может быть не более 100 позиций."),
+        ["Zahtev je prevelik ili neispravan."] = ("The request is too large or invalid.", "Запрос слишком большой или некорректный."),
+        ["Sa ovim brojem telefona već čekaju {0} porudžbine. Sačekajte odgovor prodavca pa poručite ponovo."] = ("{0} orders with this phone number are already waiting. Wait for the vendor's answer, then order again.", "С этим номером телефона уже ожидают {0} заказа. Дождитесь ответа продавца и закажите снова."),
+        ["Slika je prevelika. Najviše 30 megapiksela."] = ("The image is too large. At most 30 megapixels.", "Изображение слишком большое. Не более 30 мегапикселей."),
+        ["Tezga nije na izabranoj pijaci."] = ("The stall is not at the selected market.", "Прилавок не на выбранном рынке."),
+        ["Tezga je već dodeljena drugom prodavcu."] = ("The stall already belongs to another vendor.", "Прилавок уже закреплён за другим продавцом."),
         ["Korpa je prazna."] = ("The cart is empty.", "Корзина пуста."),
         ["Čišćenje baze je već u toku."] = ("Database cleanup is already running.", "Очистка базы данных уже выполняется."),
 

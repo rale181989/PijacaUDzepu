@@ -8,7 +8,7 @@ public interface IVendorService
     Task<List<VendorDto>> GetAllVendors(bool includeInactive = false);
     Task<VendorDto> GetVendorById(int id);
     Task<VendorDto> CreateVendor(VendorInputDto dto);
-    Task<VendorDto> UpdateVendor(int id, VendorInputDto dto);
+    Task<VendorDto> UpdateVendor(int id, VendorInputDto dto, bool canChangeLocation = true);
     Task ToggleVendorActive(int id);
     Task<int?> GetVendorIdForUser(int userId);
     Task<bool> UserBelongsToVendor(int userId, int vendorId);

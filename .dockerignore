@@ -1,0 +1,19 @@
+# Šta NE ide u Docker sliku (agenti SW16): lokalne tajne, build izlazi i velike fascikle.
+# Render gradi iz git-a, ali lokalni "docker build" bi bez ovoga kopirao i appsettings.Development.json (lokalni ključ i lozinka baze).
+.git
+**/bin
+**/obj
+**/node_modules
+**/.angular
+**/appsettings.Development.json
+**/appsettings.Local.json
+**/*.jks
+**/*.keystore
+**/keystore.properties
+**/google-services.json
+PijacaUDzepu.Client/android
+PijacaUDzepu.Client/www
+e2e
+docs
+PijacaUDzepu.API/PijacaUDzepu.API.Tests
+PijacaUDzepu.API/PijacaUDzepu.API/wwwroot/Resources/Images

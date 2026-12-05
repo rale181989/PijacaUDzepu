@@ -20,14 +20,27 @@ public static class ServiceCollectionExtensions
 
         var dataSourceBuilder = new Npgsql.NpgsqlDataSourceBuilder(connectionString);
         dataSourceBuilder.EnableDynamicJson();
+        // Pod opterećenjem (SO7): najviše 40 veza ka bazi (mali Render server i Neon), čekanje na slobodnu vezu 10 s
+        // umesto 15, pa zahtev brže dobije grešku nego da visi. Vrednosti iz DATABASE_URL imaju prednost.
+        var csb = dataSourceBuilder.ConnectionStringBuilder;
+        if (!(connectionString ?? "").Contains("Maximum Pool Size", StringComparison.OrdinalIgnoreCase)
+            && !(connectionString ?? "").Contains("MaxPoolSize", StringComparison.OrdinalIgnoreCase))
+            csb.MaxPoolSize = 40;
+        if (!(connectionString ?? "").Contains("Timeout", StringComparison.OrdinalIgnoreCase))
+            csb.Timeout = 10;
         var dataSource = dataSourceBuilder.Build();
 
+        // Upit duži od 30 s se prekida (ne drži vezu iz pool-a)
         services.AddDbContext<DataContext>(options =>
-            options.UseNpgsql(dataSource));
+            options.UseNpgsql(dataSource, o => o.CommandTimeout(30)));
 
         services.AddScoped<ITokenService, TokenService>();
         services.AddMemoryCache();
         services.AddSingleton<LoginThrottle>();
+        services.AddSingleton<TokenRevocation>();
+        // Red za e-mail: jedan radnik, ograničenje po primaocu (EmailQueue, agenti SO4)
+        services.AddSingleton<EmailQueue>();
+        services.AddHostedService<EmailQueueWorker>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IMarketService, MarketService>();
         services.AddScoped<IStallService, StallService>();
@@ -55,7 +68,8 @@ public static class ServiceCollectionExtensions
         else
             services.AddSingleton<IImageStorage, LocalImageStorage>();
         // Enumi kao stringovi i u SignalR porukama, kao u REST API-ju (inače klijent dobija brojeve)
-        services.AddSignalR().AddJsonProtocol(options =>
+        // Poruke klijenta su male (pretplata na kod za praćenje): 8 KB je dovoljno, a ograničava zloupotrebu (SO8)
+        services.AddSignalR(o => o.MaximumReceiveMessageSize = 8 * 1024).AddJsonProtocol(options =>
             options.PayloadSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
 
         return services;
@@ -77,6 +91,7 @@ public static class ServiceCollectionExtensions
             opt.Lockout.AllowedForNewUsers = true;
         })
         .AddErrorDescriber<SerbianIdentityErrorDescriber>()
+        .AddPasswordValidator<CommonPasswordValidator>()
         .AddRoles<Role>()
         .AddRoleManager<RoleManager<Role>>()
         .AddSignInManager<SignInManager<User>>()
@@ -108,6 +123,14 @@ public static class ServiceCollectionExtensions
                             context.Token = accessToken;
                         }
                         return Task.CompletedTask;
+                    },
+                    // Token važi samo dok je nalog aktivan, nezaključan i sa istom lozinkom (SecurityStamp)
+                    OnTokenValidated = async context =>
+                    {
+                        var revocation = context.HttpContext.RequestServices.GetRequiredService<TokenRevocation>();
+                        var db = context.HttpContext.RequestServices.GetRequiredService<DataContext>();
+                        if (context.Principal == null || !await revocation.IsValid(context.Principal, db))
+                            context.Fail("Token više ne važi.");
                     }
                 };
             });

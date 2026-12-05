@@ -79,8 +79,10 @@ export class AuthService {
     );
   }
 
+  // Promena lozinke poništava stare tokene (i na drugim uređajima); ovaj uređaj dobija nov i ostaje prijavljen
   changePassword(currentPassword: string, newPassword: string) {
-    return this.http.put<{ message: string }>(`${this.baseUrl}/change-password`, { currentPassword, newPassword });
+    return this.http.put<{ message: string; token?: string }>(`${this.baseUrl}/change-password`, { currentPassword, newPassword })
+      .pipe(tap(res => { if (res.token) localStorage.setItem('token', res.token); }));
   }
 
   forgotPassword(login: string) {

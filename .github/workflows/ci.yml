@@ -7,6 +7,10 @@ on:
     branches: ['**']
   pull_request:
 
+# Samo čitanje repozitorijuma (agenti SW16): CI ništa ne piše u GitHub
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true

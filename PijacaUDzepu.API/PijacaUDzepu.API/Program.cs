@@ -1,4 +1,5 @@
 using System.Threading.RateLimiting;
+using PijacaUDzepu.API.Services;
 using Microsoft.Extensions.FileProviders;
 using PijacaUDzepu.API.DataAccess.SeedData;
 using PijacaUDzepu.API.Extensions;
@@ -107,6 +108,40 @@ builder.Services.AddRateLimiter(options =>
             PermitLimit = 10,
             Window = TimeSpan.FromMinutes(1)
         }));
+    // Porudžbine (gost i kupac): najviše 10 u minuti po IP adresi – skripta ne može da zauzme svu robu i da
+    // stalno pali zvono prodavcima (agenti SO1/SW5; uz to i najviše otvorenih porudžbina po telefonu u OrderService)
+    options.AddPolicy(OrdersController.RateLimitPolicy, context =>
+        RateLimitPartition.GetFixedWindowLimiter(RequestIp.Of(context), _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 10,
+            Window = TimeSpan.FromMinutes(1)
+        }));
+    // SignalR: pregovor o vezi najviše 30 u minuti po IP adresi (anonimno praćenje, SO8)
+    options.AddPolicy("hubs", context =>
+        RateLimitPartition.GetFixedWindowLimiter(RequestIp.Of(context), _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 30,
+            Window = TimeSpan.FromMinutes(1)
+        }));
+    // Ceo API: najviše 600 zahteva u minuti po IP adresi (10 u sekundi; obična upotreba je daleko ispod, a više
+    // kupaca iza iste mobilne mreže ima rezervu). Zaustavlja zatrpavanje zahtevima jednog klijenta (SO5).
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+        context.Request.Path.StartsWithSegments("/api")
+            ? RateLimitPartition.GetFixedWindowLimiter(RequestIp.Of(context), _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = ApiLimits.GlobalPerMinute,
+                Window = TimeSpan.FromMinutes(1)
+            })
+            : RateLimitPartition.GetNoLimiter("static"));
+});
+
+// Telo zahteva najviše 1 MB (Kestrel inače prima 30 MB; tri takva zahteva bi potrošila memoriju malog servera, SO3);
+// upload slika ima svoj limit od 6 MB na endpointu ([RequestSizeLimit])
+builder.WebHost.ConfigureKestrel(o =>
+{
+    o.Limits.MaxRequestBodySize = ApiLimits.MaxBodyBytes;
+    o.Limits.MaxConcurrentUpgradedConnections = 2000;
+    o.AddServerHeader = false; // bez "Server: Kestrel" (otkriva tehnologiju)
 });
 
 // Praćenje grešaka (Sentry): uključuje se samo kada je SENTRY_DSN podešen
@@ -139,6 +174,9 @@ builder.Services.Configure<Microsoft.AspNetCore.ResponseCompression.GzipCompress
 
 var app = builder.Build();
 
+// Najviše otvorenih porudžbina po telefonu (zaštita od spama); u Development-u i testovima isključeno, da probe ne smetaju
+OrderService.MaxPendingPerPhone = builder.Configuration.GetValue("Orders:MaxPendingPerPhone", app.Environment.IsDevelopment() ? 0 : 3);
+
 // Jezik poruka (L.T) iz Accept-Language; mora pre ExceptionMiddleware-a da bi važio i za njegovu poruku
 app.Use((context, next) =>
 {
@@ -146,6 +184,21 @@ app.Use((context, next) =>
     return next(context);
 });
 app.UseMiddleware<ExceptionMiddleware>();
+app.UseMiddleware<SecurityHeadersMiddleware>();
+// Prevelik zahtev se odbija odmah po zaglavlju Content-Length, pre čitanja tela (413; SO3): 1 MB za JSON, 6 MB za upload
+// slike. Kestrel ima isti limit i za zahteve bez Content-Length.
+app.Use(async (context, next) =>
+{
+    var limit = context.Request.Path.Value?.EndsWith("/image", StringComparison.OrdinalIgnoreCase) == true
+        ? ApiLimits.MaxImageUploadBytes : ApiLimits.MaxBodyBytes;
+    if (context.Request.ContentLength > limit)
+    {
+        context.Response.StatusCode = StatusCodes.Status413PayloadTooLarge;
+        await context.Response.WriteAsJsonAsync(new { message = L.T("Zahtev je prevelik ili neispravan.") });
+        return;
+    }
+    await next();
+});
 app.UseResponseCompression();
 
 if (app.Environment.IsDevelopment())
@@ -183,14 +236,18 @@ app.UseAuthorization();
 app.UseRateLimiter();
 
 app.MapControllers();
-app.MapHub<OrderHub>("/hubs/orders");
-app.MapHub<TrackingHub>("/hubs/tracking");
-// Nepostojeće API rute vraćaju 404, a ne index.html (inače klijent dobije HTML umesto JSON-a)
-app.MapFallback("/api/{**path}", context =>
+app.MapHub<OrderHub>("/hubs/orders").RequireRateLimiting("hubs");
+app.MapHub<TrackingHub>("/hubs/tracking").RequireRateLimiting("hubs");
+// Nepostojeće API rute vraćaju 404, a ne index.html (inače klijent dobije HTML umesto JSON-a);
+// isto za /hubs i /Resources, koje privremena lozinka sajta pušta, pa ne smeju da vrate stranicu aplikacije (SW12)
+foreach (var prefix in new[] { "/api", "/hubs", "/Resources" })
 {
-    context.Response.StatusCode = StatusCodes.Status404NotFound;
-    return Task.CompletedTask;
-});
+    app.MapFallback(prefix + "/{**path}", context =>
+    {
+        context.Response.StatusCode = StatusCodes.Status404NotFound;
+        return Task.CompletedTask;
+    });
+}
 app.MapFallbackToFile("index.html", clientFiles);
 
 await Seed.SeedData(app.Services, app.Environment.IsDevelopment());

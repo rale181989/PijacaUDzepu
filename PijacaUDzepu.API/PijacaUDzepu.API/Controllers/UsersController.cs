@@ -111,6 +111,9 @@ public class UsersController : BaseApiController
 
         user.IsActive = !user.IsActive;
         await _userManager.UpdateAsync(user);
+        // Ugašen nalog odmah gubi i već izdate tokene (i SignalR pri sledećem povezivanju)
+        if (!user.IsActive) await _userManager.UpdateSecurityStampAsync(user);
+        HttpContext.RequestServices.GetRequiredService<Services.TokenRevocation>().Invalidate(user.Id);
         return NoContent();
     }
 }

@@ -17,7 +17,7 @@ public class AccountTests
         var api = await _factory.As();
         var res = await api.Send(HttpMethod.Post, "/api/auth/register", new
         {
-            userName, password = "lozinka123", firstName = "Test", lastName = "Korisnik",
+            userName, password = "zelenaPijaca7", firstName = "Test", lastName = "Korisnik",
             email = $"{userName}@example.com", phoneNumber = "0600000000", address = "Dunavska 5"
         });
         res.EnsureSuccessStatusCode();
@@ -44,7 +44,7 @@ public class AccountTests
         var api = await _factory.As();
         var noAddress = await api.Send(HttpMethod.Post, "/api/auth/register", new
         {
-            userName = $"noaddr{Guid.NewGuid():N}"[..20], password = "lozinka123", firstName = "A", lastName = "B", phoneNumber = "0601234567"
+            userName = $"noaddr{Guid.NewGuid():N}"[..20], password = "zelenaPijaca7", firstName = "A", lastName = "B", phoneNumber = "0601234567"
         });
         Assert.Equal(HttpStatusCode.BadRequest, noAddress.StatusCode);
         Assert.Equal("Unesite adresu.", await Api.Message(noAddress));
@@ -52,14 +52,14 @@ public class AccountTests
         var userName = $"addr{Guid.NewGuid():N}"[..20];
         var res = await api.Send(HttpMethod.Post, "/api/auth/register", new
         {
-            userName, password = "lozinka123", firstName = "A", lastName = "B",
+            userName, password = "zelenaPijaca7", firstName = "A", lastName = "B",
             phoneNumber = " 0601234567 ", address = " Bulevar oslobođenja 10 ", floor = "3", apartment = ""
         });
         res.EnsureSuccessStatusCode();
         var created = (await res.Content.ReadFromJsonAsync<Auth>())!.User;
         Assert.Equal(new Profile("0601234567", "Bulevar oslobođenja 10", "3", null), created);
 
-        var user = await _factory.As(userName, "lozinka123");
+        var user = await _factory.As(userName, "zelenaPijaca7");
         var update = await user.Send(HttpMethod.Put, "/api/auth/profile", new { phoneNumber = "0611111111", address = "Dunavska 5", floor = "", apartment = "12" });
         update.EnsureSuccessStatusCode();
         Assert.Equal(new Profile("0611111111", "Dunavska 5", null, "12"), await user.Get<Profile>("/api/auth/me"));
@@ -86,10 +86,10 @@ public class AccountTests
         Assert.Contains("zaključan", await Api.Message(attacker));
 
         // Sa iste adrese ni ispravna lozinka ne prolazi (ni posle isteka minuta za ograničenje prijava)
-        Assert.NotEqual(HttpStatusCode.OK, (await Login("lozinka123", "10.240.0.1")).StatusCode);
+        Assert.NotEqual(HttpStatusCode.OK, (await Login("zelenaPijaca7", "10.240.0.1")).StatusCode);
 
         // Vlasnik sa svog uređaja se i dalje prijavljuje: napadač ne može da mu zaključa nalog (nalaz V4)
-        Assert.Equal(HttpStatusCode.OK, (await Login("lozinka123", "10.240.0.2")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Login("zelenaPijaca7", "10.240.0.2")).StatusCode);
     }
 
     [Fact]
@@ -112,12 +112,12 @@ public class AccountTests
     public async Task Deleted_account_cannot_log_in_and_last_admin_cannot_be_deleted()
     {
         var userName = await Register("delete");
-        var user = await _factory.As(userName, "lozinka123");
+        var user = await _factory.As(userName, "zelenaPijaca7");
         Assert.Equal(HttpStatusCode.BadRequest, (await user.Send(HttpMethod.Post, "/api/auth/delete-account", new { password = "pogresna1" })).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await user.Send(HttpMethod.Post, "/api/auth/delete-account", new { password = "lozinka123" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await user.Send(HttpMethod.Post, "/api/auth/delete-account", new { password = "zelenaPijaca7" })).StatusCode);
 
         var api = await _factory.As();
-        Assert.Equal(HttpStatusCode.Unauthorized, (await api.Send(HttpMethod.Post, "/api/auth/login", new { userName, password = "lozinka123" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await api.Send(HttpMethod.Post, "/api/auth/login", new { userName, password = "zelenaPijaca7" })).StatusCode);
 
         var admin = await _factory.As("admin", "admin1234");
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.Send(HttpMethod.Post, "/api/auth/delete-account", new { password = "admin1234" })).StatusCode);

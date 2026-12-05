@@ -24,6 +24,13 @@ public class ExceptionMiddleware
         {
             await _next(context);
         }
+        catch (BadHttpRequestException ex) when (!context.Response.HasStarted)
+        {
+            // Prevelik ili neispravan zahtev (npr. telo preko 1 MB): 413/400 klijentu, bez prijave greške u Sentry (SO6)
+            context.Response.StatusCode = ex.StatusCode;
+            context.Response.ContentType = "application/json";
+            await context.Response.WriteAsync(JsonSerializer.Serialize(new { message = L.T("Zahtev je prevelik ili neispravan.") }));
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Unhandled exception: {Message}", ex.Message);

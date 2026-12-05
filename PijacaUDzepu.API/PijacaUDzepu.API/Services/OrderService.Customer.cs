@@ -167,8 +167,18 @@ public partial class OrderService
     {
         var codes = trackingCodes.Where(c => !string.IsNullOrWhiteSpace(c)).Select(c => c.Trim()).Distinct().Take(20).ToList();
         if (codes.Count == 0) return 0;
-        return await _context.Orders
+        // Samo porudžbine sa telefonom naloga: ko je dobio prosleđen link ne može da ih prebaci na svoj nalog i
+        // tako vidi pun telefon i adresu (praćenje ih prikazuje maskirane; agenti SW14)
+        var userPhone = PhoneKey(await _context.Users.Where(u => u.Id == customerId).Select(u => u.PhoneNumber).FirstOrDefaultAsync());
+        if (userPhone == null) return 0;
+        var candidates = await _context.Orders
             .Where(o => o.CustomerId == null && o.TrackingCode != null && codes.Contains(o.TrackingCode))
+            .Select(o => new { o.Id, o.ContactPhone })
+            .ToListAsync();
+        var ids = candidates.Where(o => PhoneKey(o.ContactPhone) == userPhone).Select(o => o.Id).ToList();
+        if (ids.Count == 0) return 0;
+        return await _context.Orders
+            .Where(o => ids.Contains(o.Id) && o.CustomerId == null)
             .ExecuteUpdateAsync(set => set.SetProperty(o => o.CustomerId, (int?)customerId));
     }
 

@@ -44,6 +44,11 @@ Bez nje server u produkciji **zaključava** test naloge koji imaju poznate lozin
 
 Kako se dodaje: Render → servis → **Environment** → **Add Environment Variable** → Key `DEMO_ACCOUNTS`,
 Value `true` → **Save Changes** (Render sam restartuje servis). Pri pokretanju server otključa test naloge.
+
+- [ ] **Već sada** `ADMIN_PASSWORD` na Render-u = jaka lozinka (bezbednosni krug 5. 12., SW2). Lozinka sajta (SiteLock)
+      štiti samo web stranice, a `/api` je otvoren: sa `admin1234` bilo ko može kao SuperAdmin da čita porudžbine i
+      menja lozinke. Kad je `ADMIN_PASSWORD` postavljen, server pri pokretanju zameni `admin1234`, a raniji admin tokeni
+      prestaju da važe. Test nalozi kupca, prodavaca i kurira i dalje rade (`DEMO_ACCOUNTS`).
 Provera: u Render **Logs** posle restarta stoji `Test nalozi: uključeni (DEMO_ACCOUNTS=true)`;
 ako piše `zaključani (DEMO_ACCOUNTS=nije postavljen)`, varijabla nije sačuvana na pravom servisu.
 Prihvata se i `True`, `1`, `yes`, `da`.
@@ -80,6 +85,12 @@ Redom, pre nego što aplikaciju dobiju pravi kupci i prodavci. Stavke označene 
       Pri pokretanju server zameni `admin1234` ovom lozinkom; posle se prijavljuješ njom.
 - [ ] **Obriši** `DEMO_ACCOUNTS` sa Render-a. Test nalozi se pri pokretanju sami zaključaju.
 - [ ] **Obriši** `SiteLock__User` i `SiteLock__Password` sa Render-a, da sajt bude otvoren kupcima.
+- [ ] **Nov `TOKEN_KEY`** na Render-u (dugačak nasumičan tekst, npr. 64 znaka): svi tokeni iz demo faze prestaju da važe,
+      pa se svi jednom ponovo prijave.
+- [ ] Ako se ispred Render-a doda još jedan proxy (npr. Cloudflare za sopstveni domen): 🤖 prilagoditi `Helpers/RequestIp`
+      (ograničenja broja zahteva gledaju poslednju adresu iz `X-Forwarded-For`, koju dodaje Render).
+- [ ] Pred objavu na Google Play: 🤖 u release APK-u isključiti nešifrovan HTTP (`cleartext`, `allowMixedContent`) i izbor
+      servera na ekranu za prijavu (potrebni su samo za probu na lokalnoj mreži).
 - [ ] 🤖 Uklanjanje demo prodavaca, tezgi, proizvoda i test porudžbina iz baze (četiri pijace ostaju).
       Uradi backup/granu baze na Neon-u pre toga (odeljak 9).
 - [ ] 🤖 Iz README-a izbaciti demo lozinke.
@@ -364,7 +375,9 @@ bez lozinke fajl ne može niko da otvori. Dok tajne nisu upisane, backup se samo
 
 1. Neon konzola → **Connection Details** → kopiraj connection string (`postgresql://…?sslmode=require`).
    Preporuka: posebna Neon uloga samo za čitanje, da backup ne može ništa da promeni.
-2. Smisli dugu lozinku za šifrovanje (npr. 5–6 nasumičnih reči) i **zapiši je van računara** – bez nje backup ne vredi.
+2. Smisli dugu lozinku za šifrovanje – **najmanje 24 nasumična znaka** (ili 6+ nasumičnih reči) – i **zapiši je van računara**:
+   bez nje backup ne vredi. Repozitorijum je javan, pa šifrovani fajl može da preuzme svako sa GitHub nalogom; štiti ga samo ova
+   lozinka. Kad R2 bude aktivan, backup treba seliti u privatni bucket.
 3. GitHub → repozitorijum → **Settings → Secrets and variables → Actions → New repository secret**:
    `BACKUP_DATABASE_URL` = connection string, `BACKUP_PASSPHRASE` = lozinka.
 4. **Actions → Backup baze → Run workflow** – posle par minuta pod tim pokretanjem je fajl `pijaca-GGGG-MM-DD.dump.gpg`.
@@ -423,3 +436,18 @@ Posledica anonimizacije: u izveštaju „Kupci” se gosti stariji od 12 meseci 
    Delete objects after 365 days** (24 meseca u bazi + 12 u arhivi = 3 godine).
 
 Bez `R2__ArchiveBucket` ništa se ne arhivira i sve porudžbine ostaju u bazi (strana „Podaci” to i piše).
+
+---
+
+## 12. Zaštita od zloupotrebe (radi samo; bezbednosni krug 5. 12. 2026.)
+
+Server sam ograničava (bez podešavanja): 10 porudžbina u minuti po IP adresi, najviše 3 porudžbine na čekanju po broju
+telefona (`Orders__MaxPendingPerPhone`, 0 = isključeno), 600 zahteva u minuti po IP adresi za ceo API, telo zahteva 1 MB
+(slika 6 MB, najviše 30 megapiksela), najviše 5 e-mailova na sat na istu adresu, 30 SignalR veza u minuti po IP adresi.
+Token za prijavu prestaje da važi čim se promeni lozinka ili nalog ugasi.
+
+- [ ] Baza: u Neon konzoli kopiraj **pooled** connection string (host sa `-pooler`) za `DATABASE_URL`. Server sam drži
+      najviše 40 veza i prekida upit posle 30 s; pooler podnosi više istovremenih korisnika od direktne veze.
+- [ ] Pri sledećoj većoj nadogradnji Angular-a: ponovo `npm audit` (alati za razvoj imaju propuste koji traže veće verzije, SW15).
+- [ ] Kad katalog pređe nekoliko hiljada proizvoda: 🤖 trigram indeks za pretragu (SO11).
+- Detalji, spisak nalaza i šta je odloženo (odeljak „Ostaje za kasnije”): `docs/testiranje/2026-12-05-bezbednost.md`.

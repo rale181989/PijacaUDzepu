@@ -59,11 +59,14 @@ public class ProductService : IProductService
         // "paradaiz" nalazi "Paradajz" (srpski padeži i množina, sitna greška u kucanju na kraju reči).
         if (!string.IsNullOrWhiteSpace(search))
         {
+            // Najviše 100 znakova, a % i _ se traže kao obični znaci, ne kao džokeri (agenti SO11: "%" je vraćao ceo katalog)
             var term = search.Trim();
-            var pattern = $"%{term}%";
-            var stem = term.Length >= 5 ? $"%{term[..Math.Max(4, term.Length - 2)]}%" : pattern;
-            query = query.Where(p => EF.Functions.ILike(EF.Functions.Unaccent(p.Name), EF.Functions.Unaccent(pattern))
-                || EF.Functions.ILike(EF.Functions.Unaccent(p.Name), EF.Functions.Unaccent(stem)));
+            if (term.Length > ApiLimits.MaxSearchLength) term = term[..ApiLimits.MaxSearchLength];
+            static string Escape(string s) => s.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_");
+            var pattern = $"%{Escape(term)}%";
+            var stem = term.Length >= 5 ? $"%{Escape(term[..Math.Max(4, term.Length - 2)])}%" : pattern;
+            query = query.Where(p => EF.Functions.ILike(EF.Functions.Unaccent(p.Name), EF.Functions.Unaccent(pattern), "\\")
+                || EF.Functions.ILike(EF.Functions.Unaccent(p.Name), EF.Functions.Unaccent(stem), "\\"));
         }
 
         if (marketId.HasValue)

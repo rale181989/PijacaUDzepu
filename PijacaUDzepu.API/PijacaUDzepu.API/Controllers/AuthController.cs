@@ -132,8 +132,9 @@ public class AuthController : BaseApiController
         try
         {
             var userId = User.GetUserId();
-            await _authService.ChangePassword(userId, dto.CurrentPassword, dto.NewPassword);
-            return Ok(new { message = L.T("Lozinka promenjena.") });
+            // Nov token: stari (i na drugim uređajima) posle promene lozinke više ne važe
+            var token = await _authService.ChangePassword(userId, dto.CurrentPassword, dto.NewPassword);
+            return Ok(new { message = L.T("Lozinka promenjena."), token });
         }
         catch (Exception ex) when (ex is InvalidOperationException or KeyNotFoundException)
         {

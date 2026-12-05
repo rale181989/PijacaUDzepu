@@ -19,7 +19,9 @@ FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime
 WORKDIR /app
 COPY --from=backend-build /app/publish ./
 COPY --from=frontend-build /app/client/www ./wwwroot/
-RUN mkdir -p /app/wwwroot/Resources/Images
+# Kontejner ne radi kao root (agenti SW16): korisnik "app" iz .NET slike; sme da piše samo u fasciklu za slike
+RUN mkdir -p /app/wwwroot/Resources/Images && chown -R app:app /app/wwwroot/Resources
+USER app
 EXPOSE 8080
 ENV ASPNETCORE_URLS=http://+:8080
 ENTRYPOINT ["dotnet", "PijacaUDzepu.API.dll"]

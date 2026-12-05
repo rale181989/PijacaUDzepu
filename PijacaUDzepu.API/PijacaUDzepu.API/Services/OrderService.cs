@@ -23,10 +23,12 @@ public partial class OrderService : IOrderService
     private readonly IEmailService _emailService;
     private readonly ILogger<OrderService> _logger;
     private readonly IConfiguration _config;
+    private readonly EmailQueue _emailQueue;
 
     public OrderService(DataContext context, IHubContext<OrderHub> hubContext, IHubContext<TrackingHub> trackingHub,
-        IPushService pushService, IEmailService emailService, ILogger<OrderService> logger, IConfiguration config, IFavoriteService favorites)
+        IPushService pushService, IEmailService emailService, ILogger<OrderService> logger, IConfiguration config, IFavoriteService favorites, EmailQueue emailQueue)
     {
+        _emailQueue = emailQueue;
         _emailService = emailService;
         _logger = logger;
         _context = context;
@@ -78,9 +80,36 @@ public partial class OrderService : IOrderService
     private static readonly bool CustomerCancelEnabled = false;
     private const string CancelDisabledMessage = "Otkazivanje porudžbina trenutno nije moguće. Javite se prodavcu.";
 
+    // Najviše otvorenih korpi (na čekanju odgovora prodavca) po broju telefona: zaštita od spama lažnim porudžbinama koje
+    // zauzimaju robu i pale zvono prodavcima (agenti SO1). 0 = isključeno (Development i testovi, Program.cs)
+    public static int MaxPendingPerPhone { get; set; } = 3;
+
+    private async Task EnsureNotTooManyPending(string phone)
+    {
+        if (MaxPendingPerPhone <= 0) return;
+        var key = PhoneKey(phone);
+        if (key == null) return;
+        var since = DateTime.UtcNow.AddHours(-AutoRejectWindowHours);
+        var pending = await _context.Orders
+            .Where(o => o.Status == OrderStatus.Pending && o.CreatedAt >= since && o.ContactPhone != null)
+            .Select(o => new { o.ContactPhone, o.CheckoutId, o.Id })
+            .ToListAsync();
+        var carts = pending.Where(o => PhoneKey(o.ContactPhone) == key).Select(o => o.CheckoutId?.ToString() ?? o.Id.ToString()).Distinct().Count();
+        if (carts >= MaxPendingPerPhone)
+            throw new InvalidOperationException(L.T("Sa ovim brojem telefona već čekaju {0} porudžbine. Sačekajte odgovor prodavca pa poručite ponovo.", MaxPendingPerPhone));
+    }
+
+    // Poslednjih 9 cifara: "064 123 4567", "+381641234567" i "0641234567" su isti broj
+    private static string? PhoneKey(string? phone)
+    {
+        var digits = new string((phone ?? "").Where(char.IsDigit).ToArray());
+        return digits.Length < 6 ? null : digits[^Math.Min(9, digits.Length)..];
+    }
+
     public async Task<List<OrderDto>> CreateOrders(int customerId, OrderInputDto dto)
     {
         var address = ValidateAddress(dto.Fulfillment, dto.DeliveryAddress);
+        await EnsureNotTooManyPending(dto.ContactPhone);
         await using var transaction = await _context.Database.BeginTransactionAsync();
         var orders = await BuildOrders(dto.Items, dto.Note, dto.Fulfillment);
         await ReserveStock(dto.Items);
@@ -107,6 +136,7 @@ public partial class OrderService : IOrderService
     public async Task<List<OrderDto>> CreateGuestOrders(GuestOrderInputDto dto)
     {
         var address = ValidateAddress(dto.Fulfillment, dto.GuestAddress);
+        await EnsureNotTooManyPending(dto.GuestPhone);
         await using var transaction = await _context.Database.BeginTransactionAsync();
         var orders = await BuildOrders(dto.Items, dto.Note, dto.Fulfillment);
         await ReserveStock(dto.Items);
@@ -143,35 +173,13 @@ public partial class OrderService : IOrderService
     private void SendTrackingEmailInBackground(string email, string guestName, string trackingCode, List<Order> orders)
     {
         var emailService = _emailService;
-        var logger = _logger;
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await emailService.SendTrackingLink(email, guestName, trackingCode, orders);
-            }
-            catch (Exception ex)
-            {
-                logger.LogError(ex, "Slanje linka za praćenje na {Email} nije uspelo.", email);
-            }
-        });
+        _emailQueue.Enqueue(email, () => emailService.SendTrackingLink(email, guestName, trackingCode, orders));
     }
 
     private void SendRejectionEmailInBackground(string email, Order order)
     {
         var emailService = _emailService;
-        var logger = _logger;
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await emailService.SendOrderRejected(email, order);
-            }
-            catch (Exception ex)
-            {
-                logger.LogError(ex, "Slanje obaveštenja o odbijenoj porudžbini #{OrderId} na {Email} nije uspelo.", order.Id, email);
-            }
-        });
+        _emailQueue.Enqueue(email, () => emailService.SendOrderRejected(email, order));
     }
 
     // Proizvodi sa praćenim stanjem: uslovni UPDATE po proizvodu, pa dva kupca ne mogu da kupe isti poslednji
@@ -250,7 +258,8 @@ public partial class OrderService : IOrderService
 
         var missingIds = productIds.Except(products.Select(p => p.Id)).ToList();
         if (missingIds.Any())
-            throw new KeyNotFoundException(L.T("Proizvodi sa ID {0} nisu pronađeni.", string.Join(", ", missingIds)));
+            // Najviše 5 brojeva u poruci: odgovor ne sme da naraste sa veličinom zahteva (SO9)
+            throw new KeyNotFoundException(L.T("Proizvodi sa ID {0} nisu pronađeni.", string.Join(", ", missingIds.Take(5)) + (missingIds.Count > 5 ? "…" : "")));
 
         // Jedna porudžbina = jedna pijaca: kurir ne obilazi više pijaca, a kupac ne preuzima na više mesta
         if (products.Select(p => p.Vendor.MarketId).Distinct().Count() > 1)

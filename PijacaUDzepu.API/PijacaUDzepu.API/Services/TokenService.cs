@@ -25,7 +25,9 @@ public class TokenService : ITokenService
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, user.Id.ToString()),
-            new(ClaimTypes.Name, user.UserName!)
+            new(ClaimTypes.Name, user.UserName!),
+            // Otisak naloga: promena lozinke, gašenje ili brisanje naloga poništava sve ranije tokene (TokenRevocation)
+            new(TokenRevocation.StampClaim, user.SecurityStamp ?? string.Empty)
         };
 
         var roles = await _userManager.GetRolesAsync(user);

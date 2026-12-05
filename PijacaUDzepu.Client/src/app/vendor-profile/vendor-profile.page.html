@@ -24,7 +24,7 @@
       <ion-item>
         <ion-select label="Pijaca" labelPlacement="floating"
           [(ngModel)]="model.marketId" name="marketId" required
-          (ionChange)="onMarketChange()" interface="popover">
+          (ionChange)="onMarketChange()" interface="popover" [disabled]="true">
           @for (market of markets; track market) {
             <ion-select-option [value]="market.id">
               {{ market.name }}
@@ -36,7 +36,7 @@
         <ion-select label="Tezga" labelPlacement="floating"
           [(ngModel)]="model.stallId" name="stallId"
           interface="popover"
-          [disabled]="stalls.length === 0">
+          [disabled]="true">
           <ion-select-option [value]="null">-- Bez tezge --</ion-select-option>
           @for (stall of stalls; track stall) {
             <ion-select-option [value]="stall.id">
@@ -45,6 +45,8 @@
           }
         </ion-select>
       </ion-item>
+      <!-- Pijacu i tezgu menja administrator (inače bi se prodavac mogao predstaviti na tuđoj tezgi) -->
+      <p class="location-hint">Pijacu i tezgu menja administrator. Ako ste se preselili, javite se kroz „Podrška”.</p>
       <ion-item>
         <ion-textarea label="Opis" labelPlacement="floating"
         [(ngModel)]="model.description" name="description" rows="3"></ion-textarea>

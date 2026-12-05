@@ -19,10 +19,12 @@ public class SupportService : ISupportService
     private readonly IPushService _pushService;
     private readonly IEmailService _emailService;
     private readonly ILogger<SupportService> _logger;
+    private readonly EmailQueue _emailQueue;
 
     public SupportService(DataContext context, IHubContext<OrderHub> hubContext, IPushService pushService,
-        IEmailService emailService, ILogger<SupportService> logger)
+        IEmailService emailService, ILogger<SupportService> logger, EmailQueue emailQueue)
     {
+        _emailQueue = emailQueue;
         _context = context;
         _hubContext = hubContext;
         _pushService = pushService;
@@ -61,18 +63,8 @@ public class SupportService : ISupportService
 
         // E-mail podršci ide u pozadini, da korisnik ne čeka SMTP
         var emailService = _emailService;
-        var logger = _logger;
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await emailService.SendSupportRequest(request);
-            }
-            catch (Exception ex)
-            {
-                logger.LogError(ex, "Slanje pitanja #{Id} na e-mail podrške nije uspelo.", request.Id);
-            }
-        });
+        // Granica po pošiljaocu (ne po sandučetu podrške, da jedan spamer ne zaustavi pitanja ostalih)
+        _emailQueue.Enqueue(request.Email, () => emailService.SendSupportRequest(request));
     }
 
     public async Task<PagedResult<SupportRequestDto>> GetAll(bool? resolved, int skip = 0, int take = 20)

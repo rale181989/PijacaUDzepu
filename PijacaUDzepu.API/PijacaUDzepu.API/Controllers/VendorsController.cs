@@ -69,6 +69,10 @@ public class VendorsController : BaseApiController
         {
             return NotFound(new { message = ex.Message });
         }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
     }
 
     [Authorize(Policy = "RequireSuperAdmin")]
@@ -149,7 +153,8 @@ public class VendorsController : BaseApiController
 
         try
         {
-            var vendor = await _vendorService.UpdateVendor(vendorId.Value, dto);
+            // Prodavac menja samo svoje podatke; pijacu i tezgu menja administrator (SW4)
+            var vendor = await _vendorService.UpdateVendor(vendorId.Value, dto, canChangeLocation: false);
             return Ok(vendor);
         }
         catch (KeyNotFoundException ex)
@@ -160,6 +165,7 @@ public class VendorsController : BaseApiController
 
     [Authorize(Policy = "RequireSuperAdmin")]
     [HttpPost("{id}/image")]
+    [RequestSizeLimit(ApiLimits.MaxImageUploadBytes)]
     public async Task<IActionResult> UploadImage(int id, IFormFile file)
     {
         if (file.Length == 0) return BadRequest(new { message = L.T("Fajl je prazan.") });

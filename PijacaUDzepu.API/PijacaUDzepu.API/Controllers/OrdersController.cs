@@ -1,6 +1,7 @@
 using PijacaUDzepu.API.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using PijacaUDzepu.API.Controllers.Base;
 using PijacaUDzepu.API.Extensions;
 using PijacaUDzepu.API.Helpers;
@@ -11,6 +12,9 @@ namespace PijacaUDzepu.API.Controllers;
 
 public class OrdersController : BaseApiController
 {
+    // Ograničenje broja porudžbina po IP adresi (Program.cs, agenti SO1/SW5)
+    public const string RateLimitPolicy = "orders";
+
     private readonly IOrderService _orderService;
     private readonly IVendorService _vendorService;
 
@@ -25,6 +29,7 @@ public class OrdersController : BaseApiController
     private const string CannotBuyMessage = "Prodavci i kuriri ne mogu da poručuju robu. Odjavite se ili koristite kupčev nalog.";
 
     [HttpPost]
+    [EnableRateLimiting(RateLimitPolicy)]
     public async Task<IActionResult> CreateOrder(OrderInputDto dto)
     {
         if (CannotBuy) return StatusCode(StatusCodes.Status403Forbidden, new { message = L.T(CannotBuyMessage) });
@@ -42,6 +47,7 @@ public class OrdersController : BaseApiController
 
     [AllowAnonymous]
     [HttpPost("guest")]
+    [EnableRateLimiting(RateLimitPolicy)]
     public async Task<IActionResult> CreateGuestOrder(GuestOrderInputDto dto)
     {
         if (CannotBuy) return StatusCode(StatusCodes.Status403Forbidden, new { message = L.T(CannotBuyMessage) });

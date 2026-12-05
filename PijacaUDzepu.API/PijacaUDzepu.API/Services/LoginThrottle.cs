@@ -29,4 +29,23 @@ public class LoginThrottle
     }
 
     public void Reset(int userId, string? securityStamp, string ip) => _cache.Remove(Key(userId, securityStamp, ip));
+
+    // Pogađanje jednog naloga sa mnogo adresa (agenti SW8): posle 20 pogrešnih lozinki u 15 minuta, sa bilo koje adrese,
+    // svaka sledeća prijava na taj nalog čeka 2 s. Nalog se ne zaključava (napadač ne sme da zaključa tuđi nalog),
+    // ali pogađanje postaje sporo; brojač se briše posle uspešne prijave ili nove lozinke (SecurityStamp).
+    public const int AccountSlowdownAfter = 20;
+    private static string AccountKey(int userId, string? securityStamp) => $"login-fail-account:{userId}:{securityStamp}";
+
+    public int RecordAccountFailure(int userId, string? securityStamp)
+    {
+        var key = AccountKey(userId, securityStamp);
+        var failures = _cache.TryGetValue(key, out int current) ? current + 1 : 1;
+        _cache.Set(key, failures, Window);
+        return failures;
+    }
+
+    public bool AccountIsSlowed(int userId, string? securityStamp) =>
+        _cache.TryGetValue(AccountKey(userId, securityStamp), out int failures) && failures >= AccountSlowdownAfter;
+
+    public void ResetAccount(int userId, string? securityStamp) => _cache.Remove(AccountKey(userId, securityStamp));
 }

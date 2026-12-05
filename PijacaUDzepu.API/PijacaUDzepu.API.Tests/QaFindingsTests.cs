@@ -154,7 +154,7 @@ public class QaFindingsTests
 
         var reg = await guest.Send(HttpMethod.Post, "/api/auth/register", new
         {
-            userName = "qa_v7_" + Guid.NewGuid().ToString("N")[..6], password = "lozinka123",
+            userName = "qa_v7_" + Guid.NewGuid().ToString("N")[..6], password = "zelenaPijaca7",
             firstName = new string('x', 51), lastName = "Test", phoneNumber = "0641234567", address = "Dunavska 5"
         });
         Assert.Equal("Ime može imati najviše 50 znakova.", await Api.Message(reg));
@@ -188,7 +188,7 @@ public class QaFindingsTests
         var guest = await _factory.As();
         var res = await guest.Send(HttpMethod.Post, "/api/auth/register", new
         {
-            userName = "qa_v12_" + Guid.NewGuid().ToString("N")[..6], password = "lozinka123",
+            userName = "qa_v12_" + Guid.NewGuid().ToString("N")[..6], password = "zelenaPijaca7",
             firstName = "Test", lastName = "Test", email = "PETAR@example.com", phoneNumber = "0641234567", address = "Dunavska 5"
         });
         Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
@@ -294,9 +294,9 @@ public class QaFindingsTests
         var userName = "qa_c3_" + Guid.NewGuid().ToString("N")[..6];
         (await guest.Send(HttpMethod.Post, "/api/auth/register", new
         {
-            userName, password = "lozinka123", firstName = "Novi", lastName = "Kupac", phoneNumber = "0641234567", address = "Dunavska 5"
+            userName, password = "zelenaPijaca7", firstName = "Novi", lastName = "Kupac", phoneNumber = "0641234567", address = "Dunavska 5"
         })).EnsureSuccessStatusCode();
-        var customer = await _factory.As(userName, "lozinka123");
+        var customer = await _factory.As(userName, "zelenaPijaca7");
 
         var claim = await Api.Read<JsonElement>(await customer.Send(HttpMethod.Post, "/api/orders/claim", new { trackingCodes = new[] { code } }));
         Assert.Equal(1, claim.GetProperty("claimed").GetInt32());
@@ -316,9 +316,9 @@ public class QaFindingsTests
         var userName = "qa_c8_" + Guid.NewGuid().ToString("N")[..6];
         (await guest.Send(HttpMethod.Post, "/api/auth/register", new
         {
-            userName, password = "lozinka123", firstName = "Test", lastName = "Test", phoneNumber = "0641234567", address = "Dunavska 5"
+            userName, password = "zelenaPijaca7", firstName = "Test", lastName = "Test", phoneNumber = "0641234567", address = "Dunavska 5"
         })).EnsureSuccessStatusCode();
-        var user = await _factory.As(userName, "lozinka123");
+        var user = await _factory.As(userName, "zelenaPijaca7");
 
         var taken = await user.Send(HttpMethod.Put, "/api/auth/profile", new { phoneNumber = "0641234567", address = "Dunavska 5", email = "petar@example.com" });
         Assert.Equal("Ovaj e-mail već koristi drugi nalog.", await Api.Message(taken));

@@ -1,3 +1,4 @@
+using PijacaUDzepu.API.Helpers;
 using FirebaseAdmin;
 using FirebaseAdmin.Messaging;
 using Google.Apis.Auth.OAuth2;
@@ -89,6 +90,13 @@ public class PushService : IPushService
             device.LastSeenAt = DateTime.UtcNow;
         }
         await _context.SaveChangesAsync();
+
+        // Najviše 10 telefona po nalogu (brišu se najduže neaktivni): nalog ne može da napuni tabelu lažnim tokenima,
+        // a FCM ne prima više od 500 tokena u jednom slanju (agenti SO10)
+        var extra = await _context.DeviceTokens.Where(d => d.UserId == userId)
+            .OrderByDescending(d => d.LastSeenAt).Skip(ApiLimits.MaxDeviceTokensPerUser).Select(d => d.Id).ToListAsync();
+        if (extra.Count > 0)
+            await _context.DeviceTokens.Where(d => extra.Contains(d.Id)).ExecuteDeleteAsync();
     }
 
     public async Task UnregisterDevice(string token)

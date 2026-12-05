@@ -143,6 +143,7 @@ public class ProductsController : BaseApiController
 
     [Authorize(Policy = "RequireVendorAdmin")]
     [HttpPost("{id}/image")]
+    [RequestSizeLimit(ApiLimits.MaxImageUploadBytes)]
     public async Task<IActionResult> UploadImage(int id, IFormFile file)
     {
         var vendorId = await GetCurrentVendorId();

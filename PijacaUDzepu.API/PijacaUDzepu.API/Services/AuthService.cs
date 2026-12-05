@@ -21,6 +21,10 @@ public class AuthService : IAuthService
     private readonly DataContext _context;
     private readonly ILogger<AuthService> _logger;
     private readonly LoginThrottle _loginThrottle;
+    private readonly TokenRevocation _revocation;
+    private readonly EmailQueue _emailQueue;
+    // Lažni hash: prijava sa nepostojećim imenom traje kao sa postojećim, pa se po vremenu ne vidi koji nalozi postoje (SW7)
+    private static readonly string DummyHash = new PasswordHasher<User>().HashPassword(new User(), "pijaca-timing-dummy-0");
 
     private static readonly TimeSpan ResetLinkValidity = TimeSpan.FromHours(2);
     private static readonly OrderStatus[] ActiveStatuses =
@@ -33,8 +37,12 @@ public class AuthService : IAuthService
         IEmailService emailService,
         DataContext context,
         ILogger<AuthService> logger,
-        LoginThrottle loginThrottle)
+        LoginThrottle loginThrottle,
+        TokenRevocation revocation,
+        EmailQueue emailQueue)
     {
+        _emailQueue = emailQueue;
+        _revocation = revocation;
         _logger = logger;
         _loginThrottle = loginThrottle;
         _userManager = userManager;
@@ -51,7 +59,10 @@ public class AuthService : IAuthService
             .FirstOrDefaultAsync(u => u.NormalizedUserName == dto.UserName.ToUpper());
 
         if (user == null || !user.IsActive)
+        {
+            _userManager.PasswordHasher.VerifyHashedPassword(new User(), DummyHash, dto.Password);
             throw new UnauthorizedAccessException(L.T("Pogrešno korisničko ime ili lozinka."));
+        }
 
         // Test nalog koji je seed zaključao u produkciji (vidi SeedData.LockDemoAccounts)
         if (user.LockoutEnd == DateTimeOffset.MaxValue)
@@ -63,16 +74,20 @@ public class AuthService : IAuthService
         if (_loginThrottle.IsBlocked(user.Id, user.SecurityStamp, clientIp))
             throw new UnauthorizedAccessException(L.T(lockedMessage));
 
+        if (_loginThrottle.AccountIsSlowed(user.Id, user.SecurityStamp))
+            await Task.Delay(TimeSpan.FromSeconds(2));
         var result = await _signInManager.CheckPasswordSignInAsync(user, dto.Password, lockoutOnFailure: false);
         if (result.IsLockedOut)
             throw new UnauthorizedAccessException(L.T(lockedMessage));
         if (!result.Succeeded)
         {
+            _loginThrottle.RecordAccountFailure(user.Id, user.SecurityStamp);
             if (_loginThrottle.RecordFailure(user.Id, user.SecurityStamp, clientIp))
                 throw new UnauthorizedAccessException(L.T(lockedMessage));
             throw new UnauthorizedAccessException(L.T("Pogrešno korisničko ime ili lozinka."));
         }
         _loginThrottle.Reset(user.Id, user.SecurityStamp, clientIp);
+        _loginThrottle.ResetAccount(user.Id, user.SecurityStamp);
 
         return new AuthResponseDto
         {
@@ -260,7 +275,8 @@ public class AuthService : IAuthService
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
-    public async Task ChangePassword(int userId, string currentPassword, string newPassword)
+    // Vraća nov token: promena lozinke menja SecurityStamp, pa svi raniji tokeni (i ovaj uređaj) prestaju da važe (SW1)
+    public async Task<string> ChangePassword(int userId, string currentPassword, string newPassword)
     {
         var user = await _userManager.FindByIdAsync(userId.ToString())
             ?? throw new KeyNotFoundException(L.T("Korisnik nije pronađen."));
@@ -271,6 +287,8 @@ public class AuthService : IAuthService
                 result.Errors.Any(e => e.Code == "PasswordMismatch")
                     ? L.T("Pogrešna trenutna lozinka.")
                     : string.Join("; ", result.Errors.Select(e => e.Description)));
+        _revocation.Invalidate(user.Id);
+        return await _tokenService.CreateToken(user);
     }
 
     // Odgovor je isti i kada nalog ne postoji ili nema e-mail, da se ne bi moglo proveravati
@@ -293,13 +311,8 @@ public class AuthService : IAuthService
         await _context.SaveChangesAsync();
 
         var emailService = _emailService;
-        var logger = _logger;
         var (email, name) = (user.Email, user.FirstName);
-        _ = Task.Run(async () =>
-        {
-            try { await emailService.SendPasswordReset(email, name, token); }
-            catch (Exception ex) { logger.LogError(ex, "Slanje linka za novu lozinku na {Email} nije uspelo.", email); }
-        });
+        _emailQueue.Enqueue(email, () => emailService.SendPasswordReset(email, name, token));
     }
 
     public async Task ResetPassword(string token, string newPassword)
@@ -316,8 +329,9 @@ public class AuthService : IAuthService
         if (!result.Succeeded)
             throw new InvalidOperationException(string.Join(" ", result.Errors.Select(e => e.Description)));
 
-        // Nova lozinka otključava nalog zaključan zbog pogrešnih pokušaja
+        // Nova lozinka otključava nalog zaključan zbog pogrešnih pokušaja; stari tokeni prestaju da važe
         await _userManager.ResetAccessFailedCountAsync(user);
+        _revocation.Invalidate(user.Id);
         if (user.LockoutEnd != DateTimeOffset.MaxValue)
             await _userManager.SetLockoutEndDateAsync(user, null);
 
@@ -364,6 +378,7 @@ public class AuthService : IAuthService
             throw new InvalidOperationException(string.Join(" ", result.Errors.Select(e => e.Description)));
 
         await transaction.CommitAsync();
+        _revocation.Invalidate(userId);
         _logger.LogInformation("Nalog #{UserId} je obrisan na zahtev korisnika.", userId);
     }
 
@@ -383,6 +398,7 @@ public class AuthService : IAuthService
 
         await _userManager.ResetAccessFailedCountAsync(user);
         await _userManager.SetLockoutEndDateAsync(user, null);
+        _revocation.Invalidate(user.Id);
         return password;
     }
 
