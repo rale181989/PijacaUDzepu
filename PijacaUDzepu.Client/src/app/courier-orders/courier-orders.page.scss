@@ -213,3 +213,29 @@ ion-button { min-height: 44px; }
 
   ion-button { min-height: 44px; margin: 0; --padding-start: 6px; --padding-end: 6px; white-space: normal; font-size: 13px; }
 }
+
+// ───── Agenti 4. 12. (kurir) ─────
+// Oznake PREUZIMANJE/DOSTAVA i pijaca·tezga čitljive na suncu (DR12)
+.route .stop strong { font-size: 13px; color: var(--ion-color-medium-shade); letter-spacing: 0.3px; }
+.route .stop .stall-line { font-size: 15px; font-weight: 600; color: var(--ion-text-color); }
+.order-card.finished { opacity: 1; }
+.order-items.hidden { display: none; }
+.preview-items { margin: 6px 0 2px; font-size: 14px; color: var(--ion-text-color); }
+.tour-total {
+  display: flex; align-items: center; gap: 6px;
+  margin: 6px 0; padding: 6px 10px; border-radius: 8px;
+  font-size: 14px; background: rgba(var(--ion-color-tertiary-rgb), 0.12);
+}
+.route-card li.done { color: var(--ion-color-medium-shade); }
+.route-card .picked { color: var(--ion-color-success); font-weight: 700; }
+// "Nije dostavljeno" odmaknuto od "Isporučeno" (DR22)
+.not-delivered-btn { margin-top: 16px; }
+// Telefoni i "Predato"/"Vraćeno" dovoljno veliki za dodir (DR11)
+.phone a, .settlement a[href^="tel:"] { display: inline-flex; align-items: center; min-height: 44px; }
+.settlement .amount-col ion-checkbox { font-size: 14px; min-height: 44px; }
+// Dva dugmeta mape iste širine, da se "Do pijace" ne pomera kad se mapa otvori (DR14)
+.stall-map-actions.equal { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; ion-button { margin: 0; } }
+// Sklonjene porudžbine (DR15)
+.declined-box { margin: 8px 16px 16px; }
+.declined-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0;
+  border-top: 1px solid rgba(var(--ion-text-color-rgb), 0.08); font-size: 14px; }

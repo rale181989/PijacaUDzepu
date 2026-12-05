@@ -75,7 +75,7 @@ export class AdminMarketsPage implements OnInit {
       header: 'Nova pijaca',
       message: this.fieldsHelp,
       inputs: [
-        { name: 'name', placeholder: 'Naziv pijace', type: 'text', attributes: { 'aria-label': 'Naziv' } },
+        { name: 'name', placeholder: 'Naziv pijace *', type: 'text', attributes: { 'aria-label': 'Naziv (obavezno)' } },
         { name: 'address', placeholder: 'Adresa', type: 'text', attributes: { 'aria-label': 'Adresa' } },
         { name: 'center', placeholder: 'Centar na mapi: 45.2529, 19.8371', type: 'text', attributes: { 'aria-label': 'Centar na mapi' } },
         { name: 'description', placeholder: 'Opis', type: 'textarea' },
@@ -143,7 +143,7 @@ export class AdminMarketsPage implements OnInit {
     const alert = await this.alertController.create({
       header: 'Nova tezga',
       inputs: [
-        { name: 'label', placeholder: 'Broj/oznaka tezge', type: 'text' },
+        { name: 'label', placeholder: 'Broj/oznaka tezge *', type: 'text', attributes: { 'aria-label': 'Oznaka tezge (obavezno)' } },
       ],
       buttons: [
         { text: 'Otkaži', role: 'cancel' },

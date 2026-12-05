@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using PijacaUDzepu.API.DataAccess;
 using PijacaUDzepu.API.Helpers;
 using PijacaUDzepu.API.Models;
+using PijacaUDzepu.API.Models.Enums;
 using PijacaUDzepu.API.Models.DTO.Input;
 using PijacaUDzepu.API.Models.DTO.Output;
 using PijacaUDzepu.API.Services.Interfaces;
@@ -143,6 +144,7 @@ public class ProductService : IProductService
         var vendor = await _context.Vendors.FindAsync(vendorId)
             ?? throw new KeyNotFoundException(L.T("Prodavac nije pronađen."));
         await EnsureUniqueName(vendorId, dto.Name);
+        EnsureWholeStock(dto.Unit, dto.StockQuantity);
 
         var product = new Product
         {
@@ -173,6 +175,7 @@ public class ProductService : IProductService
             ?? throw new KeyNotFoundException(L.T("Proizvod nije pronađen."));
         await EnsureUniqueName(vendorId, dto.Name, productId);
 
+        EnsureWholeStock(dto.Unit, dto.StockQuantity);
         var wasAvailable = product.IsAvailable;
         product.Name = dto.Name;
         product.Price = dto.Price;
@@ -233,6 +236,13 @@ public class ProductService : IProductService
     }
 
     // Brza izmena cene, stanja ili dostupnosti sa liste proizvoda
+    // Stanje u komadima, vezama, pakovanjima… je ceo broj, kao i količina u porudžbini (decimale samo za kg i litar)
+    private static void EnsureWholeStock(ProductUnit unit, decimal? stock)
+    {
+        if (stock.HasValue && unit is not (ProductUnit.Kg or ProductUnit.Litar) && stock.Value != decimal.Truncate(stock.Value))
+            throw new InvalidOperationException(L.T("Stanje za ovu jedinicu mora biti ceo broj."));
+    }
+
     public async Task<ProductDto> QuickUpdate(int productId, int vendorId, QuickProductUpdateDto dto)
     {
         var product = await _context.Products
@@ -241,6 +251,7 @@ public class ProductService : IProductService
             .FirstOrDefaultAsync(p => p.Id == productId && p.VendorId == vendorId)
             ?? throw new KeyNotFoundException(L.T("Proizvod nije pronađen."));
 
+        if (!dto.ClearStock) EnsureWholeStock(product.Unit, dto.StockQuantity);
         var wasAvailable = product.IsAvailable;
         if (dto.Price.HasValue) product.Price = dto.Price.Value;
         if (dto.ClearStock) product.StockQuantity = null;
@@ -266,8 +277,8 @@ public class ProductService : IProductService
     {
         var vendorIds = items.Select(i => i.VendorId).Distinct().ToList();
         var ratings = await _context.OrderRatings
-            .Where(r => vendorIds.Contains(r.Order.VendorId))
-            .GroupBy(r => r.Order.VendorId)
+            .Where(r => vendorIds.Contains(r.VendorId))
+            .GroupBy(r => r.VendorId)
             .Select(g => new { VendorId = g.Key, Average = g.Average(r => (double)r.VendorScore), Count = g.Count() })
             .ToDictionaryAsync(r => r.VendorId);
         foreach (var item in items)

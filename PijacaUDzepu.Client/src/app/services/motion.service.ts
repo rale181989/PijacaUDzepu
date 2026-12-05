@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { BehaviorSubject } from 'rxjs';
 import { Capacitor } from '@capacitor/core';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 
@@ -10,6 +11,22 @@ import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 // Ako je u telefonu isključeno pokretanje (prefers-reduced-motion), leta i konfeta nema.
 @Injectable({ providedIn: 'root' })
 export class MotionService {
+  // Broj na korpi raste tek kad slika sleti (DK21): "Dodaj" najavi let pre dodavanja, korpa drži stari broj do sletanja
+  readonly flying$ = new BehaviorSubject<boolean>(false);
+  private flightTimer?: ReturnType<typeof setTimeout>;
+
+  prepareFlight() {
+    if (this.reduced) return;
+    this.flying$.next(true);
+    clearTimeout(this.flightTimer);
+    this.flightTimer = setTimeout(() => this.flying$.next(false), 1500); // za svaki slučaj
+  }
+
+  endFlight() {
+    clearTimeout(this.flightTimer);
+    if (this.flying$.value) this.flying$.next(false);
+  }
+
   private get reduced(): boolean {
     return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
@@ -18,12 +35,13 @@ export class MotionService {
   flyToCart(source: Element | null | undefined) {
     const target = this.cartTarget();
     if (!target || this.reduced || !source) {
+      this.endFlight();
       this.bumpCart();
       return;
     }
     const from = source.getBoundingClientRect();
     const to = target.getBoundingClientRect();
-    if (from.width === 0) { this.bumpCart(); return; }
+    if (from.width === 0) { this.endFlight(); this.bumpCart(); return; }
 
     const size = 56;
     const startX = from.left + from.width / 2 - size / 2;
@@ -59,7 +77,12 @@ export class MotionService {
       { transform: `translateY(${dy * 0.25 - 40}px) scale(.85)`, opacity: 1, offset: 0.35 },
       { transform: `translateY(${dy}px) scale(.25)`, opacity: 0.7 },
     ], { duration, easing: 'cubic-bezier(.45,0,.75,.6)', fill: 'forwards' });
-    fly.onfinish = () => { outer.remove(); this.bumpCart(target); };
+    fly.onfinish = () => {
+      outer.remove();
+      this.endFlight();
+      // Broj se osveži, pa tek onda korpa zadrma i broj poskoči
+      setTimeout(() => this.bumpCart(this.cartTarget() ?? target), 30);
+    };
     // Za svaki slučaj (kartica nestane, animacija prekinuta)
     setTimeout(() => outer.remove(), duration + 400);
   }
@@ -88,8 +111,9 @@ export class MotionService {
     document.querySelector('.celebrate')?.remove();
     const overlay = document.createElement('div');
     overlay.className = 'celebrate';
-    overlay.setAttribute('role', 'status');
-    overlay.setAttribute('aria-live', 'polite');
+    // Tekst ide u stalni live region (dodat pre izmene, pa ga čitač ekrana izgovori), a sama kartica je samo slika
+    this.announce(text ? `${title} ${text}` : title);
+    overlay.setAttribute('aria-hidden', 'true');
     const card = document.createElement('div');
     card.className = 'celebrate-card';
     card.innerHTML = `<svg class="celebrate-check" viewBox="0 0 52 52" aria-hidden="true">
@@ -125,9 +149,27 @@ export class MotionService {
       overlay.classList.add('closing');
       setTimeout(() => overlay.remove(), 260);
     };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
     overlay.addEventListener('click', close);
+    document.addEventListener('keydown', onKey);
     document.body.appendChild(overlay);
     setTimeout(close, 2400);
+    setTimeout(() => document.removeEventListener('keydown', onKey), 3000);
+  }
+
+  private announce(message: string) {
+    let region = document.getElementById('app-live-region');
+    if (!region) {
+      region = document.createElement('div');
+      region.id = 'app-live-region';
+      region.setAttribute('role', 'status');
+      region.setAttribute('aria-live', 'polite');
+      region.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;';
+      document.body.appendChild(region);
+    }
+    region.textContent = '';
+    const r = region;
+    setTimeout(() => { r.textContent = message; }, 50);
   }
 
   // Vidljiva korpa: Ionic drži skrivene stranice u DOM-u, pa se uzima ona koja je stvarno na ekranu

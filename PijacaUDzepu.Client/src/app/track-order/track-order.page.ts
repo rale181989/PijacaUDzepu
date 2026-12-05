@@ -8,7 +8,7 @@ import * as signalR from '@microsoft/signalr';
 import { OrderService } from '../services/order.service';
 import { GuestOrdersService } from '../services/guest-orders.service';
 import { SoundService } from '../services/sound.service';
-import { rejectionText, vendorLateText, vendorLateButtons, VendorLate } from '../services/notification.service';
+import { rejectionText, statusMessageText, vendorLateText, vendorLateButtons, VendorLate } from '../services/notification.service';
 import { OrderActionsService } from '../services/order-actions.service';
 import { TranslateService } from '../services/translate.service';
 import { Order, CUSTOMER_CANCEL_ENABLED } from '../models/order.model';
@@ -130,7 +130,7 @@ export class TrackOrderPage implements OnInit, OnDestroy {
       // Odbijanje je crveno i ostaje dok ga gost ne zatvori
       const rejected = data.status === 'Rejected';
       const text = rejected ? rejectionText(this.ts, data)
-        : data.message ? `${data.vendorName}: ${data.message}`
+        : data.message ? statusMessageText(this.ts, data)
         : data.courierName ? `${this.ts.t('order.courier')}: ${data.courierName}`
         : this.ts.t('track.updated');
       const toast = await this.toastController.create({
@@ -177,6 +177,31 @@ export class TrackOrderPage implements OnInit, OnDestroy {
       const toast = await this.toastController.create({ message: this.ts.t('track.copied'), duration: 2000, color: 'success' });
       await toast.present();
     } catch {}
+  }
+
+  // Kupovina je gotova kada nijedna njena porudžbina nije otvorena
+  isFinished(group: TrackedGroup): boolean {
+    return group.orders.every(o => !['Pending', 'Confirmed', 'ReadyForPickup', 'InDelivery'].includes(o.status));
+  }
+
+  get finishedGroups(): TrackedGroup[] {
+    return this.groups.filter(g => this.isFinished(g));
+  }
+
+  async deleteFinished() {
+    const alert = await this.alertController.create({
+      header: this.ts.t('orders.deleteAllConfirm'),
+      message: this.ts.t('track.forgetConfirm'),
+      buttons: [
+        { text: this.ts.t('cart.cancelBtn'), role: 'cancel' },
+        { text: this.ts.t('orders.deleteAll'), role: 'destructive', handler: () => {
+          const codes = this.finishedGroups.map(g => g.code);
+          codes.forEach(c => this.guestOrders.remove(c));
+          this.groups = this.groups.filter(g => !codes.includes(g.code));
+        } }
+      ]
+    });
+    await alert.present();
   }
 
   // Za zajedničke računare: briše kupovinu samo sa ovog uređaja, link i dalje radi
@@ -227,8 +252,12 @@ export class TrackOrderPage implements OnInit, OnDestroy {
   }
 
   // Kurirska porudžbina spremna kod prodavca čeka kurira (kupac ne treba da dođe po nju)
-  getStatusLabel(status: string, fulfillment?: string): string {
-    if (status === 'ReadyForPickup' && fulfillment === 'Courier') return this.ts.t('status.ReadyForCourier');
+  getStatusLabel(status: string, fulfillment?: string, order?: { courierName?: string | null; autoRejected?: boolean }): string {
+    // Automatski odbijena (prodavac se nije javio) se zove "Otkazana", kao u crvenom okviru (DK19)
+    if (order?.autoRejected) return this.ts.t('status.Cancelled');
+    // Spremna kurirska porudžbina: kurir je ili dodeljen (dolazi po robu) ili se još čeka (DK16)
+    if (status === 'ReadyForPickup' && fulfillment === 'Courier')
+      return this.ts.t(order?.courierName ? 'status.ReadyCourierComing' : 'status.ReadyForCourier');
     return this.ts.t('status.' + status) || status;
   }
 

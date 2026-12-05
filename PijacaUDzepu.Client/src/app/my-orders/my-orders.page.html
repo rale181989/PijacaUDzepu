@@ -9,6 +9,29 @@
     </ion-buttons>
     <ion-title>{{ 'orders.title' | t }}</ion-title>
   </ion-toolbar>
+  <!-- Kao u velikim aplikacijama: porudžbine u toku odvojene od istorije -->
+  <ion-toolbar>
+    <ion-segment [value]="tab" (ionChange)="selectTab($any($event).detail.value)">
+      <ion-segment-button value="active">
+        <ion-label>{{ 'orders.tabActive' | t }}@if (activeCount !== null) {
+          <span> ({{ activeCount }})</span>
+        }</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="history">
+        <ion-label>{{ 'orders.tabHistory' | t }}</ion-label>
+      </ion-segment-button>
+    </ion-segment>
+  </ion-toolbar>
+  <!-- Istorija: jedno dugme u zaglavlju briše sve završene (nezavršene ostaju); svaka porudžbina ima i svoje -->
+  @if (tab === 'history' && orders.length > 0) {
+    <ion-toolbar class="history-bar">
+      <ion-buttons slot="end">
+        <ion-button color="danger" (click)="deleteAllFinished()">
+          <ion-icon name="trash-outline" slot="start"></ion-icon> {{ 'orders.deleteAll' | t }}
+        </ion-button>
+      </ion-buttons>
+    </ion-toolbar>
+  }
 </ion-header>
 
 <ion-content>
@@ -16,30 +39,53 @@
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
 
-  @if (loading) {
+  @if (loading && orders.length === 0) {
     <app-skeleton [count]="4"></app-skeleton>
   }
 
   @if (!loading && orders.length === 0) {
     <div class="empty-state">
-      <ion-icon name="receipt-outline" size="large"></ion-icon>
-      <p>{{ 'orders.empty' | t }}</p>
+      <ion-icon [name]="tab === 'active' ? 'bicycle-outline' : 'receipt-outline'" size="large"></ion-icon>
+      <p>{{ (tab === 'active' ? 'orders.emptyActive' : 'orders.emptyHistory') | t }}</p>
+      @if (tab === 'active') {
+        <ion-button fill="outline" (click)="selectTab('history')">{{ 'orders.showHistory' | t }}</ion-button>
+      }
     </div>
   }
 
-  @if (!loading) {
+  @if (orders.length > 0) {
     <ion-list>
-      @for (order of orders; track order) {
+      @for (order of orders; track order.id; let i = $index) {
+        <!-- Istorija u dve grupe: stare nezavršene (od ranijih dana) pa završene -->
+        @if (tab === 'history' && (i === 0 || isOpen(orders[i - 1]) !== isOpen(order))) {
+          <div class="group-title" [class.open]="isOpen(order)">
+            <strong>{{ (isOpen(order) ? 'orders.groupOpen' : 'orders.groupFinished') | t }}</strong>
+            @if (isOpen(order)) {
+              <span>{{ 'orders.groupOpenHint' | t }}</span>
+            }
+          </div>
+        }
         <ion-card [routerLink]="['/order-detail', order.id]" [class.failed]="order.status === 'Rejected' || order.status === 'NotDelivered'">
           <ion-card-header>
-            <ion-card-subtitle>
-              {{ 'orders.order' | t }} #{{ order.id }} — {{ order.vendorName }}
-            </ion-card-subtitle>
+            @if (tab === 'active') {
+              <!-- U toku: broj porudžbine istaknut, kao na potvrdi -->
+              <div class="order-number">#{{ order.id }}</div>
+              <ion-card-subtitle>{{ order.vendorName }}</ion-card-subtitle>
+            } @else {
+              <ion-card-subtitle>
+                {{ 'orders.order' | t }} #{{ order.id }} — {{ order.vendorName }}
+              </ion-card-subtitle>
+            }
             <ion-badge [color]="getStatusColor(order.status)">
-              {{ getStatusLabel(order.status, order.fulfillment) }}
+              {{ getStatusLabel(order.status, order.fulfillment, order) }}
             </ion-badge>
           </ion-card-header>
           <ion-card-content>
+            <!-- Ista korpa sa više tezgi (DK15): koje porudžbine idu zajedno i koliko se plaća ukupno -->
+            @if (checkoutSiblings(order); as group) {
+              <p class="same-cart"><ion-icon name="git-merge-outline"></ion-icon>
+                {{ ('orders.sameCart' | t).replace('{0}', group.ids).replace('{1}', (group.total | number:'1.0-0') + ' ' + ('din' | t)) }}</p>
+            }
             <!-- Odbijena ili nedostavljena porudžbina: crvena kartica, stavke i iznos precrtani, ispod razlog -->
             @if (order.status === 'Rejected' || order.status === 'NotDelivered') {
               @for (item of order.items; track item) {
@@ -52,10 +98,10 @@
                   <p>{{ 'order.autoRejectedText' | t }}</p>
                 }
                 @if (order.status === 'Rejected' && order.vendorMessage && !order.autoRejected) {
-                  <p>{{ order.vendorMessage }}</p>
+                  <p>{{ order.vendorMessage | reason }}</p>
                 }
                 @if (order.status === 'NotDelivered' && order.notDeliveredReason) {
-                  <p>{{ order.notDeliveredReason }}</p>
+                  <p>{{ order.notDeliveredReason | reason }}</p>
                 }
               </div>
             } @else {
@@ -64,7 +110,7 @@
                 <span>&nbsp;({{ 'order.deliveryFee' | t }} {{ order.deliveryFee | number:'1.0-0' }})</span>
               }</p>
               @if (order.vendorMessage) {
-                <p class="date"><ion-icon name="chatbubble-ellipses-outline"></ion-icon> {{ order.vendorMessage }}</p>
+                <p class="date"><ion-icon name="chatbubble-ellipses-outline"></ion-icon> {{ order.vendorMessage | reason }}</p>
               }
               @if (order.closedByAdminAt) {
                 <p class="date"><ion-icon name="shield-checkmark-outline"></ion-icon> {{ 'order.closedByAdmin' | t }} · {{ order.closedByAdminAt | date:'dd.MM.yyyy HH:mm' }}</p>
@@ -87,19 +133,29 @@
             }</p>
           }
           <div class="order-actions">
+            @if (tab === 'history' && !isOpen(order)) {
+              <ion-button fill="clear" color="danger" class="delete-btn" (click)="deleteOrder(order, $event)" [attr.aria-label]="('orders.delete' | t) + ' #' + order.id">
+                <ion-icon name="trash-outline" slot="start"></ion-icon> {{ 'orders.delete' | t }}
+              </ion-button>
+            }
             @if (orderActions.canRate(order)) {
-              <ion-button size="small" (click)="rate(order, $event)">
+              <ion-button (click)="rate(order, $event)">
                 <ion-icon name="star-outline" slot="start"></ion-icon> {{ 'rating.rate' | t }}
               </ion-button>
             }
             @if (order.status === 'Completed' || order.status === 'Rejected') {
-              <ion-button size="small" fill="outline" (click)="reorder(order, $event)">
+              <ion-button fill="outline" (click)="reorder(order, $event)">
                 <ion-icon name="refresh-outline" slot="start"></ion-icon> {{ 'reorder.button' | t }}
               </ion-button>
             }
           </div>
+          @if (tab === 'active') {
+            <ion-button expand="block" class="track-btn" [routerLink]="['/order-detail', order.id]" (click)="$event.stopPropagation()">
+              <ion-icon name="navigate-outline" slot="start"></ion-icon> {{ 'orders.track' | t }}
+            </ion-button>
+          }
           @if (canCancel && order.status === 'Pending') {
-            <ion-button fill="outline" color="danger" size="small"
+            <ion-button fill="outline" color="danger"
               (click)="cancelOrder(order); $event.stopPropagation()">
               {{ 'orders.cancel' | t }}
             </ion-button>

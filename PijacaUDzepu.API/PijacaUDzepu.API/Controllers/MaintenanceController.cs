@@ -32,17 +32,22 @@ public class MaintenanceController : BaseApiController
             .SqlQueryRaw<long>("SELECT pg_database_size(current_database()) AS \"Value\"").SingleAsync();
         // Veličina sa indeksima; broj redova je procena Postgres-a (reltuples), dovoljna za praćenje rasta
         var tables = await _context.Database.SqlQueryRaw<TableSize>(
-            "SELECT c.relname AS \"Name\", pg_total_relation_size(c.oid) AS \"Bytes\", GREATEST(c.reltuples, 0)::bigint AS \"Rows\" " +
+            // n_live_tup (statistika) umesto reltuples: tabela koju Postgres još nije analizirao inače pokaže 0 (DQ3)
+            "SELECT c.relname AS \"Name\", pg_total_relation_size(c.oid) AS \"Bytes\", " +
+            "GREATEST(COALESCE(s.n_live_tup, 0), c.reltuples::bigint, 0) AS \"Rows\" " +
             "FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace " +
+            "LEFT JOIN pg_stat_user_tables s ON s.relid = c.oid " +
             "WHERE c.relkind = 'r' AND n.nspname = 'public' ORDER BY 2 DESC").ToListAsync();
 
-        // Porudžbine po mesecu za poslednjih 12 meseci (UTC mesec; za praćenje rasta je dovoljno)
-        var since = DateTime.UtcNow.AddMonths(-11);
-        var from = new DateTime(since.Year, since.Month, 1, 0, 0, 0, DateTimeKind.Utc);
-        var byMonth = await _context.Orders.Where(o => o.CreatedAt >= from)
-            .GroupBy(o => new { o.CreatedAt.Year, o.CreatedAt.Month })
+        // Porudžbine po mesecu za poslednjih 12 meseci, po beogradskom vremenu kao izveštaji i arhiva (DQ16)
+        var localNow = LocalTime.Now;
+        var from = new DateTime(localNow.Year, localNow.Month, 1).AddMonths(-11);
+        var created = await _context.Orders.Where(o => o.CreatedAt >= LocalTime.ToUtc(from))
+            .Select(o => o.CreatedAt).ToListAsync();
+        var byMonth = created.Select(LocalTime.ToLocal)
+            .GroupBy(d => new { d.Year, d.Month })
             .Select(g => new { g.Key.Year, g.Key.Month, Count = g.Count() })
-            .ToListAsync();
+            .ToList();
         var months = Enumerable.Range(0, 12).Select(i => from.AddMonths(i))
             .Select(m => new { year = m.Year, month = m.Month, count = byMonth.FirstOrDefault(x => x.Year == m.Year && x.Month == m.Month)?.Count ?? 0 })
             .ToList();

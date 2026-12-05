@@ -116,12 +116,13 @@ export class AdminUsersPage implements OnInit {
   async createCourier() {
     const alert = await this.alertController.create({
       header: 'Novi kurir',
+      message: '* obavezno polje',
       inputs: [
-        { name: 'firstName', placeholder: 'Ime' },
-        { name: 'lastName', placeholder: 'Prezime' },
+        { name: 'firstName', placeholder: 'Ime *' },
+        { name: 'lastName', placeholder: 'Prezime *' },
         { name: 'phoneNumber', placeholder: 'Telefon', type: 'tel' },
-        { name: 'userName', placeholder: 'Korisničko ime' },
-        { name: 'password', placeholder: 'Lozinka (min. 8 znakova)', type: 'password' },
+        { name: 'userName', placeholder: 'Korisničko ime *' },
+        { name: 'password', placeholder: 'Lozinka * (min. 8 znakova, malo slovo)', type: 'password' },
       ],
       buttons: [
         { text: 'Otkaži', role: 'cancel' },

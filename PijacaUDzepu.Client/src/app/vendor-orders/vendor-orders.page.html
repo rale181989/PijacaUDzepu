@@ -27,7 +27,8 @@
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
 
-  @if (loading) {
+  <!-- Kostur samo pri prvom učitavanju: osvežavanje posle radnje ne sklanja listu, pa ekran ne skače na vrh (DP2) -->
+  @if (loading && orders.length === 0) {
     <app-skeleton [count]="4"></app-skeleton>
   }
 
@@ -46,16 +47,16 @@
     </p>
   }
 
-  @if (!loading) {
+  @if (orders.length > 0) {
     <ion-list>
-      @for (order of orders; track order) {
+      @for (order of orders; track order.id) {
         <ion-card>
           <ion-card-header>
             <ion-card-subtitle>
               #{{ order.id }} — {{ order.customerName }}
             </ion-card-subtitle>
             <div class="badges">
-              <ion-badge [color]="order.fulfillment === 'Pickup' ? 'warning' : 'tertiary'">
+              <ion-badge [color]="order.fulfillment === 'Pickup' ? 'primary' : 'tertiary'">
                 {{ order.fulfillment === 'Pickup' ? 'Rezervacija – lično preuzimanje' : 'Kurir' }}
               </ion-badge>
               <ion-badge [color]="getStatusColor(order.status)">
@@ -66,12 +67,10 @@
           <ion-card-content>
             <ion-list lines="none" class="order-items">
               @for (item of order.items; track item) {
-                <ion-item>
-                  <ion-label>
-                    <p>{{ item.productName }} — {{ item.quantity | number:'1.0-2' }} {{ getUnitLabel(item.unit, item.quantity) }}</p>
-                  </ion-label>
-                  <ion-note slot="end">{{ item.totalPrice | number:'1.0-0' }} din</ion-note>
-                </ion-item>
+                <div class="item-row">
+                  <span class="item-name">{{ item.productName }} — <b>{{ item.quantity | number:'1.0-2' }} {{ getUnitLabel(item.unit, item.quantity) }}</b></span>
+                  <span class="item-price">{{ item.totalPrice | number:'1.0-0' }} din</span>
+                </div>
               }
             </ion-list>
             <div class="total-row">
@@ -89,7 +88,7 @@
                 <div class="guest-info"><ion-icon name="location-outline"></ion-icon><span>{{ order.deliveryAddress }}</span></div>
               }
             </div>
-            @if (order.fulfillment === 'Courier') {
+            @if (order.fulfillment === 'Courier' && isOpen(order)) {
               <div class="guest-info">
                 <ion-icon name="bicycle-outline"></ion-icon>
                 @if (order.courierName) {
@@ -98,12 +97,12 @@
                   }</span>
                 }
                 @if (!order.courierName) {
-                  <span>{{ courierHint(order) }}</span>
+                  <span>{{ isStale(order) ? 'Starija od 24 h – kuriri je više ne dobijaju; zatvara je administrator.' : courierHint(order) }}</span>
                 }
               </div>
             }
             @if (order.status === 'Pending' && order.respondBy) {
-              <p class="guest-info respond-by">
+              <p class="guest-info respond-by text-warning">
                 <ion-icon name="time-outline"></ion-icon>
                 <span>Odgovorite do {{ order.respondBy | date:'HH:mm' }}, inače se porudžbina sama otkazuje.</span>
               </p>
@@ -137,35 +136,39 @@
               </p>
             }
             @if (order.note) {
-              <p class="note">Napomena: {{ order.note }}</p>
+              <p class="note"><ion-icon name="document-text-outline"></ion-icon> Napomena kupca: {{ order.note }}</p>
             }
             <p class="date">{{ order.createdAt | date:'dd.MM.yyyy HH:mm' }}</p>
+            <!-- Velika dugmad za jednu ruku (DP1): glavna radnja desno i šira, pod palcem; Potvrdi je jedan dodir (DP10) -->
             <div class="action-buttons">
               @if (order.status === 'Pending') {
-                <ion-button size="small" color="success"
-                  (click)="respond(order, 'Confirmed')">
-                  <ion-icon name="checkmark-outline" slot="start"></ion-icon> Potvrdi
-                </ion-button>
-              }
-              @if (order.status === 'Pending') {
-                <ion-button size="small" color="danger" fill="outline"
+                <ion-button color="danger" fill="outline" class="secondary"
                   (click)="reject(order)">
                   <ion-icon name="close-outline" slot="start"></ion-icon> Odbij
                 </ion-button>
+                <ion-button color="success" class="main"
+                  (click)="updateStatus(order, 'Confirmed')">
+                  <ion-icon name="checkmark-outline" slot="start"></ion-icon> Potvrdi
+                </ion-button>
               }
               @if (order.status === 'Confirmed') {
-                <ion-button size="small" color="success"
+                <ion-button color="success" class="main"
                   (click)="updateStatus(order, 'ReadyForPickup')">
                   <ion-icon name="bag-check-outline" slot="start"></ion-icon> Spremno
                 </ion-button>
               }
               @if (order.status === 'ReadyForPickup' && order.fulfillment === 'Pickup') {
-                <ion-button size="small" color="primary"
+                <ion-button color="primary" class="main"
                   (click)="confirmPickedUp(order)">
                   <ion-icon name="checkmark-done-outline" slot="start"></ion-icon> Kupac preuzeo
                 </ion-button>
               }
             </div>
+            @if (order.status === 'Pending') {
+              <ion-button fill="clear" size="small" class="with-message" (click)="respond(order, 'Confirmed')">
+                <ion-icon name="chatbubble-ellipses-outline" slot="start"></ion-icon> Potvrdi uz poruku kupcu
+              </ion-button>
+            }
           </ion-card-content>
         </ion-card>
       }

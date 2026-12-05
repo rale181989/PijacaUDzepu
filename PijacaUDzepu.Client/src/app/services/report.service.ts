@@ -20,6 +20,8 @@ export interface OrdersReport {
   byStatus: { status: OrderStatus; count: number }[];
   byFulfillment: { fulfillment: FulfillmentType; orders: number; completed: number; goodsTotal: number; deliveryFeesTotal: number }[];
   byDay: { date: string; orders: number; completed: number; goodsTotal: number }[];
+  // Meseci preseljeni u arhivu (nisu u brojevima izveštaja)
+  archived?: { month: string; orders: number; completed: number; goodsTotal: number; deliveryFees: number }[];
 }
 
 export interface CustomerReport {

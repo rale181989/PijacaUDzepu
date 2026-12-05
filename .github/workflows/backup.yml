@@ -1,8 +1,9 @@
 # Nedeljni backup produkcione baze (Neon), nezavisan od Neon-a.
-# Repozitorijum je JAVAN, pa se dump pre otpremanja šifruje (AES-256, lozinka iz tajne BACKUP_PASSPHRASE);
-# bez lozinke niko ne može da ga otvori. Čuva se kao artifact 90 dana (najviše što GitHub dozvoljava).
+# Repozitorijum je JAVAN, pa se dump pre otpremanja šifruje: gpg, AES-256 sa proverom integriteta (izmenjen fajl se
+# ne dešifruje), lozinka iz tajne BACKUP_PASSPHRASE. Čuva se kao artifact 90 dana (najviše što GitHub dozvoljava).
 # Potrebne tajne (Settings → Secrets and variables → Actions): BACKUP_DATABASE_URL i BACKUP_PASSPHRASE.
-# Bez njih se backup preskače (ne pada). Vraćanje: PODESAVANJA.md, odeljak 9.
+# Bez njih pokretanje završava sa upozorenjem, da ne izgleda kao da backup postoji. Vraćanje: PODESAVANJA.md, 9a.
+# GitHub gasi zakazane poslove u repozitorijumu bez aktivnosti 60 dana (šalje e-mail): tada ga ponovo uključiti u Actions.
 name: Backup baze
 
 on:
@@ -25,11 +26,12 @@ jobs:
         id: check
         run: |
           if [ -z "$DATABASE_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
-            echo "::notice::Backup preskočen: nisu podešene tajne BACKUP_DATABASE_URL i BACKUP_PASSPHRASE (PODESAVANJA.md, odeljak 9)."
+            echo "::warning::BACKUP NIJE NAPRAVLJEN: nisu podešene tajne BACKUP_DATABASE_URL i BACKUP_PASSPHRASE (PODESAVANJA.md, odeljak 9a)."
+            echo "### Backup nije napravljen – nedostaju tajne (PODESAVANJA.md, 9a)" >> "$GITHUB_STEP_SUMMARY"
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
 
-      # pg_dump iz najnovijeg Postgres-a radi i sa starijim serverom (Neon 16/17)
+      # pg_dump 18 radi i sa starijim serverom (Neon 16/17); za vraćanje treba pg_restore 18 ili noviji
       - name: Dump baze
         if: steps.check.outputs.skip != 'true'
         run: |
@@ -42,8 +44,9 @@ jobs:
         if: steps.check.outputs.skip != 'true'
         run: |
           set -euo pipefail
-          NAME="pijaca-$(date -u +%Y-%m-%d).dump.enc"
-          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:BACKUP_PASSPHRASE -in db.dump -out "$NAME"
+          NAME="pijaca-$(date -u +%Y-%m-%d).dump.gpg"
+          # Lozinka ide kroz stdin, ne u komandnu liniju; AES-256 + MDC (provera integriteta)
+          printf '%s' "$BACKUP_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0             --symmetric --cipher-algo AES256 --s2k-digest-algo SHA512 --s2k-count 65011712 --output "$NAME" db.dump
           rm db.dump
           echo "NAME=$NAME" >> "$GITHUB_ENV"
 

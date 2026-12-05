@@ -35,7 +35,7 @@ export class OrderProgressComponent {
       ? { key: 'progress.closedByAdmin', done: true, time: o.closedByAdminAt }
       : o.fulfillment === 'Courier'
         ? { key: 'progress.delivered', done: reached('Completed'), time: o.deliveredAt }
-        : { key: 'progress.collected', done: reached('Completed') };
+        : { key: 'progress.collected', done: reached('Completed'), time: o.deliveredAt };
     const confirmed = !!o.respondedAt || reached('Confirmed', 'ReadyForPickup', 'InDelivery') || (reached('Completed') && !byAdmin);
     const steps: ProgressStep[] = o.fulfillment === 'Courier'
       ? [
@@ -48,7 +48,7 @@ export class OrderProgressComponent {
       : [
           { key: 'progress.reserved', done: true, time: o.createdAt },
           { key: 'progress.confirmed', done: confirmed, time: o.respondedAt },
-          { key: 'progress.ready', done: reached('ReadyForPickup') || (reached('Completed') && !byAdmin) },
+          { key: 'progress.ready', done: reached('ReadyForPickup') || (reached('Completed') && !byAdmin), time: o.readyAt },
           last,
         ];
     this.cache = { key, steps };

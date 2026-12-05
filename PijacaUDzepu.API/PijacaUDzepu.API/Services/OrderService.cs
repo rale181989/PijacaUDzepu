@@ -36,7 +36,13 @@ public partial class OrderService : IOrderService
         _favorites = favorites;
         _config = config;
         AutoRejectMinutes = Math.Max(1, config.GetValue("Orders:AutoRejectMinutes", 15));
+        CourierOfferHours = Math.Max(1, config.GetValue("Orders:CourierOfferHours", 24));
     }
+
+    // Kuririma se nudi samo porudžbina ponuđena u poslednjih Orders:CourierOfferHours (podrazumevano 24) sati:
+    // zaboravljena od pre nekoliko nedelja više ne stoji u "Nove" (agenti DR1); zatvara je SuperAdmin u "Otvorene porudžbine"
+    public static int CourierOfferHours { get; private set; } = 24;
+    private static DateTime OfferedSince => DateTime.UtcNow.AddHours(-CourierOfferHours);
 
     // Link za praćenje važi dok je porudžbina u toku i još 30 dana posle poslednje promene
     private static readonly TimeSpan TrackingValidity = TimeSpan.FromDays(30);

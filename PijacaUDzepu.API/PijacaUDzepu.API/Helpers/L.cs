@@ -40,6 +40,9 @@ public static class L
         ["Dozvoljeni formati: jpg, jpeg, png, webp."] = ("Allowed formats: jpg, jpeg, png, webp.", "Допустимые форматы: jpg, jpeg, png, webp."),
         ["Neispravan format slike."] = ("Invalid image format.", "Неверный формат изображения."),
         ["Početni datum mora biti pre krajnjeg."] = ("The start date must be before the end date.", "Начальная дата должна быть раньше конечной."),
+        ["Stanje za ovu jedinicu mora biti ceo broj."] = ("Stock for this unit must be a whole number.", "Остаток для этой единицы должен быть целым числом."),
+        ["Porudžbina još nije završena, pa ne može da se obriše."] = ("The order is not finished yet, so it cannot be deleted.", "Заказ ещё не завершён, поэтому его нельзя удалить."),
+        ["Korpa je prazna."] = ("The cart is empty.", "Корзина пуста."),
         ["Čišćenje baze je već u toku."] = ("Database cleanup is already running.", "Очистка базы данных уже выполняется."),
 
         // Nalozi i prijava

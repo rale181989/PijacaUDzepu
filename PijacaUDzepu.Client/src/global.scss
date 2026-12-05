@@ -91,6 +91,11 @@ ion-content::part(scroll) {
 ion-content > * {
   flex-shrink: 0;
 }
+// ion-grid ima margin: auto, a u flex koloni bi se skupio na širinu sadržaja: sa jednim proizvodom kartica je bila
+// široka 70 px (agenti DK1). Mreža je uvek cele širine.
+ion-content > ion-grid {
+  width: 100%;
+}
 app-footer {
   margin-top: auto;
 }
@@ -266,3 +271,41 @@ ion-button:not([size="small"]):not(.button-small) { font-size: 15px; }
   from { transform: translate(0, 0) rotate(0); opacity: 1; }
   to { transform: translate(var(--drift, 0), 105vh) rotate(var(--spin, 360deg)); opacity: 0.9; }
 }
+
+// ───────────── Dijalozi, poruke i izbori (agenti 4. 12.: DR9, DP9) ─────────────
+// Dugmad u dijalozima kao ostala: bez VELIKIH SLOVA, najmanje 44 px visine i lako pogodiva palcem
+ion-alert .alert-button {
+  text-transform: none;
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+ion-alert .alert-button-group { gap: 6px; }
+ion-toast::part(button) {
+  text-transform: none;
+  min-height: 44px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+ion-action-sheet .action-sheet-button { text-transform: none; }
+// Tekst upozorenja (rok za odgovor i sl.): tamnija narandžasta, čitljiva na beloj (warning #ff9800 je za pozadine)
+.text-warning, ion-text[color="warning"], ion-note[color="warning"] { color: #b45309 !important; }
+// Linkovi za poziv i polja za čekiranje u listama: dovoljno velika površina za dodir
+a[href^="tel:"] { display: inline-flex; align-items: center; min-height: 44px; }
+
+// Strane prodavca i kurira na računaru: sadržaj u koloni do 860 px, ne preko cele širine (DP23)
+@media (min-width: 900px) {
+  :is(app-vendor-orders, app-vendor-products, app-vendor-today, app-vendor-profile, app-vendor-product-form,
+      app-courier-orders, app-courier-profile, app-admin-data) ion-content > :not(ion-refresher):not(ion-fab):not(app-footer) {
+    // width: 100% (ne auto): u flex koloni bi se uz margin: auto skupili na širinu sadržaja
+    width: 100%;
+    max-width: 860px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
+// Više poruka spojenih u jednu (npr. dve tezge odbile u istom trenutku): svaka u svom redu (DK19)
+ion-toast.multiline-toast::part(message) { white-space: pre-line; }

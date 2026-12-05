@@ -9,6 +9,16 @@
     </ion-buttons>
     <ion-title>{{ code ? ('track.title' | t) : ('orders.title' | t) }}</ion-title>
   </ion-toolbar>
+  <!-- Spisak kupovina sa uređaja: jedno dugme u zaglavlju briše sve završene -->
+  @if (!loading && !code && finishedGroups.length > 0) {
+    <ion-toolbar class="history-bar">
+      <ion-buttons slot="end">
+        <ion-button color="danger" (click)="deleteFinished()">
+          <ion-icon name="trash-outline" slot="start"></ion-icon> {{ 'orders.deleteAll' | t }}
+        </ion-button>
+      </ion-buttons>
+    </ion-toolbar>
+  }
 </ion-header>
 
 <ion-content class="ion-padding">
@@ -43,6 +53,7 @@
     </div>
   }
 
+
   @if (!loading) {
     @for (group of groups; track group) {
       <section class="purchase">
@@ -73,10 +84,10 @@
             <ion-card-header>
               <ion-card-subtitle>{{ 'orders.order' | t }} #{{ order.id }} — {{ order.vendorName }}</ion-card-subtitle>
               <div class="badges">
-                <ion-badge [color]="order.fulfillment === 'Pickup' ? 'warning' : 'tertiary'">
+                <ion-badge [color]="order.fulfillment === 'Pickup' ? 'primary' : 'tertiary'">
                   {{ order.fulfillment === 'Pickup' ? ('order.pickup' | t) : ('order.deliveryFee' | t) }}
                 </ion-badge>
-                <ion-badge [color]="getStatusColor(order.status)">{{ getStatusLabel(order.status, order.fulfillment) }}</ion-badge>
+                <ion-badge [color]="getStatusColor(order.status)">{{ getStatusLabel(order.status, order.fulfillment, order) }}</ion-badge>
               </div>
             </ion-card-header>
             <ion-card-content>
@@ -124,14 +135,14 @@
                     <p>{{ 'order.autoRejectedText' | t }}</p>
                   }
                   @if (order.vendorMessage && !order.autoRejected) {
-                    <p>{{ order.vendorMessage }}</p>
+                    <p>{{ order.vendorMessage | reason }}</p>
                   }
                 </div>
               }
               @if (order.status === 'NotDelivered') {
                 <div class="vendor-message rejected">
                   <strong><ion-icon name="close-circle-outline"></ion-icon> {{ 'order.notDeliveredTitle' | t }}</strong>
-                  <p>{{ order.notDeliveredReason }}</p>
+                  <p>{{ order.notDeliveredReason | reason }}</p>
                 </div>
               }
               @if (order.status === 'Pending' && order.respondBy) {
@@ -145,7 +156,7 @@
               @if (order.vendorMessage && order.status !== 'Rejected') {
                 <div class="vendor-message">
                   <strong><ion-icon name="chatbubble-ellipses-outline"></ion-icon> {{ 'order.vendorMessage' | t }}</strong>
-                  <p>{{ order.vendorMessage }}</p>
+                  <p>{{ order.vendorMessage | reason }}</p>
                 </div>
               }
               @if (order.closedByAdminAt) {
@@ -213,6 +224,12 @@
               }
             </ion-card-content>
           </ion-card>
+        }
+        <!-- Završena kupovina može da se obriše iz istorije (samo sa ovog uređaja; link i dalje radi) -->
+        @if (isFinished(group)) {
+          <ion-button fill="outline" color="danger" class="delete-purchase" (click)="forget(group.code)">
+            <ion-icon name="trash-outline" slot="start"></ion-icon> {{ 'orders.deleteFromHistory' | t }}
+          </ion-button>
         }
       </section>
     }

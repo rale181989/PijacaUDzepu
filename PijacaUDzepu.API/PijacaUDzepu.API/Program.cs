@@ -24,6 +24,9 @@ builder.Services.AddControllers()
         options.InvalidModelStateResponseFactory = context =>
         {
             var problem = new Microsoft.AspNetCore.Mvc.ValidationProblemDetails(context.ModelState);
+            // I pojedinačne greške po polju na jeziku korisnika; tekst okvira (engleski) zamenjuje opšta poruka (DQ15)
+            foreach (var key in problem.Errors.Keys.ToList())
+                problem.Errors[key] = problem.Errors[key].Select(m => L.Has(m) ? L.T(m) : L.T("Proverite unete podatke.")).Distinct().ToArray();
             // Klijent prikazuje "message": poznata poruka na jeziku korisnika, inače opšta (nikad engleski tekst okvira)
             var known = context.ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).FirstOrDefault(L.Has);
             problem.Extensions["message"] = L.T(known ?? "Proverite unete podatke.");

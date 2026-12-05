@@ -35,10 +35,15 @@ const DEFAULT_ZOOM = 17;
       box-shadow: 0 1px 4px rgba(0, 0, 0, .3);
     }
     .recenter ion-icon { font-size: 18px; }
+    /* Natpis gore levo i sam nestaje posle 5 s, da ne pokriva "Na tezgu" na uskoj mapi (DR13) */
     .gesture-hint {
-      position: absolute; left: 8px; bottom: 22px; z-index: 500; pointer-events: none;
-      padding: 3px 7px; border-radius: 6px; background: rgba(255, 255, 255, .9); color: #333; font-size: 11px;
+      position: absolute; left: 8px; top: 8px; z-index: 500; pointer-events: none;
+      padding: 3px 7px; border-radius: 6px; background: rgba(255, 255, 255, .92); color: #333; font-size: 12px;
+      animation: hint-out .4s ease 5s forwards;
     }
+    @keyframes hint-out { to { opacity: 0; visibility: hidden; } }
+    /* Dugmad za zum dole levo (gore su sekla naziv pijace) i veća za prst */
+    :host ::ng-deep .leaflet-control-zoom a { width: 40px; height: 40px; line-height: 40px; font-size: 20px; }
     :host ::ng-deep .stall-label { font-weight: 600; font-size: 12px; }
     /* Chrome ostavlja tanku svetlu liniju između pločica pri razlomljenom pomeranju; ovako se pločice stapaju */
     :host ::ng-deep .leaflet-tile { mix-blend-mode: plus-lighter; }
@@ -84,12 +89,13 @@ export class StallMapComponent implements AfterViewInit, OnChanges, OnDestroy {
     // Leaflet radi van Angular zone, da pomeranje mape ne pokreće proveru izmena na celoj stranici
     this.zone.runOutsideAngular(() => {
       this.map = L.map(this.el.nativeElement, {
-        zoomControl: true,
+        zoomControl: false,
         attributionControl: true,
         dragging: !this.touch,
         touchZoom: true
       });
       L.tileLayer(f.mapTileUrl, { maxZoom: 19, attribution: f.mapAttribution }).addTo(this.map);
+      L.control.zoom({ position: 'bottomleft' }).addTo(this.map);
       if (this.editable)
         this.map.on('click', (e: Leaflet.LeafletMouseEvent) => this.zone.run(() => {
           const p = { lat: e.latlng.lat, lng: e.latlng.lng };
@@ -168,7 +174,8 @@ export class StallMapComponent implements AfterViewInit, OnChanges, OnDestroy {
       this.stallLayer = L.circleMarker([this.stall.lat, this.stall.lng], {
         radius: 11, color: '#ffffff', weight: 3, fillColor: '#2e7d32', fillOpacity: 1
       }).addTo(map);
-      this.stallLayer.bindTooltip(this.stallLabel, { permanent: true, direction: 'top', offset: [0, -10], className: 'stall-label' });
+      // Natpis tezge ispod tačke: naziv pijace je na vrhu kruga, pa se ne preklapaju (DP20)
+      this.stallLayer.bindTooltip(this.stallLabel, { permanent: true, direction: 'bottom', offset: [0, 10], className: 'stall-label' });
       this.layers.push(this.stallLayer);
     }
 

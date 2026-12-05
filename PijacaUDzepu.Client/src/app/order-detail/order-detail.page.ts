@@ -62,8 +62,12 @@ export class OrderDetailPage implements OnInit, OnDestroy {
   readonly showPickupWay = showPickupWay;
 
   // Kurirska porudžbina spremna kod prodavca čeka kurira (kupac ne treba da dođe po nju)
-  getStatusLabel(status: string, fulfillment?: string): string {
-    if (status === 'ReadyForPickup' && fulfillment === 'Courier') return this.ts.t('status.ReadyForCourier');
+  getStatusLabel(status: string, fulfillment?: string, order?: { courierName?: string | null; autoRejected?: boolean }): string {
+    // Automatski odbijena (prodavac se nije javio) se zove "Otkazana", kao u crvenom okviru (DK19)
+    if (order?.autoRejected) return this.ts.t('status.Cancelled');
+    // Spremna kurirska porudžbina: kurir je ili dodeljen (dolazi po robu) ili se još čeka (DK16)
+    if (status === 'ReadyForPickup' && fulfillment === 'Courier')
+      return this.ts.t(order?.courierName ? 'status.ReadyCourierComing' : 'status.ReadyForCourier');
     return this.ts.t('status.' + status) || status;
   }
 

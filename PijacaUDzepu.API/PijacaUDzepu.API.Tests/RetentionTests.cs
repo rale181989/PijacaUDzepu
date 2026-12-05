@@ -33,12 +33,14 @@ public class RetentionTests
          await db.Vendors.OrderBy(v => v.Id).Select(v => v.Id).FirstAsync());
 
     // Porudžbina gosta "unazad" (CreatedAt u prošlosti), sa jednom stavkom
-    private static async Task<Order> OldGuestOrder(DataContext db, int vendorId, DateTime createdAt, OrderStatus status)
+    private static async Task<Order> OldGuestOrder(DataContext db, int vendorId, DateTime createdAt, OrderStatus status,
+        Guid? checkoutId = null, string? vendorMessage = null, string guestName = "Gost Retention", string phone = "0641112233")
     {
         var order = new Order
         {
+            CheckoutId = checkoutId, VendorMessage = vendorMessage,
             VendorId = vendorId, Status = status, CreatedAt = createdAt, UpdatedAt = createdAt,
-            GuestName = "Gost Retention", GuestEmail = "gost@example.com", ContactPhone = "0641112233",
+            GuestName = guestName, GuestEmail = "gost@example.com", ContactPhone = phone,
             DeliveryAddress = "Dunavska 1", Note = "zvono 3", TrackingCode = Guid.NewGuid().ToString("N"),
             Fulfillment = FulfillmentType.Pickup, TotalAmount = 300,
             Items = { new OrderItem { ProductName = "Arhiv paradajz", Quantity = 2, Unit = ProductUnit.Kg, UnitPrice = 150, TotalPrice = 300 } }
@@ -151,6 +153,70 @@ public class RetentionTests
         Assert.Equal(1, summary.CompletedCount);
         Assert.Equal(300, summary.GoodsTotal);
         Assert.Equal(vendorId, Assert.Single(summary.Vendors).VendorId);
+    }
+
+    [Fact]
+    public async Task Anonymizing_also_clears_free_text_and_rating_comments() // DQ7
+    {
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<DataContext>();
+        var (_, vendorId) = await Ids(db);
+        var order = await OldGuestOrder(db, vendorId, DateTime.UtcNow.AddMonths(-14), OrderStatus.Completed, vendorMessage: "Zovite Peru na 0641112233");
+        db.OrderRatings.Add(new OrderRating { OrderId = order.Id, VendorId = vendorId, VendorScore = 5, Comment = "Pera iz Dunavske 1" });
+        await db.SaveChangesAsync();
+
+        await scope.ServiceProvider.GetRequiredService<IDataRetentionService>().Run(manual: true);
+
+        db.ChangeTracker.Clear();
+        Assert.Null((await db.Orders.SingleAsync(o => o.Id == order.Id)).VendorMessage);
+        var rating = await db.OrderRatings.SingleAsync(r => r.OrderId == order.Id);
+        Assert.Null(rating.Comment);
+        Assert.Equal(5, rating.VendorScore); // zvezdice ostaju za prosek prodavca
+    }
+
+    [Fact]
+    public async Task Report_keeps_anonymized_guests_apart() // DQ1
+    {
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<DataContext>();
+        var (_, vendorId) = await Ids(db);
+        var when = new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 10, 12, 0, 0, DateTimeKind.Utc).AddMonths(-15);
+        await OldGuestOrder(db, vendorId, when, OrderStatus.Completed, Guid.NewGuid(), guestName: "Prvi gost DQ", phone: "0641000001");
+        await OldGuestOrder(db, vendorId, when.AddHours(1), OrderStatus.Completed, Guid.NewGuid(), guestName: "Drugi gost DQ", phone: "0641000002");
+        await scope.ServiceProvider.GetRequiredService<IDataRetentionService>().Run(manual: true);
+
+        var admin = await _factory.As("admin", "admin1234");
+        var day = DateOnly.FromDateTime(when).ToString("yyyy-MM-dd");
+        var rows = await admin.Get<List<JsonElement>>($"/api/reports/customers?from={day}&to={day}");
+        Assert.Equal(2, rows.Count(r => r.GetProperty("name").GetString() == DataRetentionService.AnonymizedName));
+    }
+
+    [Fact]
+    public async Task Archive_waits_for_the_whole_cart_and_keeps_ratings() // DQ5, DQ4
+    {
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<DataContext>();
+        var (_, vendorId) = await Ids(db);
+        var now = DateTime.UtcNow;
+        var month = new DateTime(now.Year, now.Month, 12, 12, 0, 0, DateTimeKind.Utc).AddMonths(-32);
+        // Korpa sa dve tezge: jedna završena, druga još otvorena – nijedna ne ide u arhivu
+        var cart = Guid.NewGuid();
+        var done = await OldGuestOrder(db, vendorId, month, OrderStatus.Completed, cart);
+        var open = await OldGuestOrder(db, vendorId, month, OrderStatus.Confirmed, cart);
+        // Samostalna završena porudžbina sa ocenom ide u arhivu, a ocena ostaje
+        var rated = await OldGuestOrder(db, vendorId, month, OrderStatus.Completed);
+        db.OrderRatings.Add(new OrderRating { OrderId = rated.Id, VendorId = vendorId, VendorScore = 4 });
+        await db.SaveChangesAsync();
+
+        var service = new DataRetentionService(db, new ConfigurationBuilder().Build(), NullLogger<DataRetentionService>.Instance, new FakeArchive());
+        Assert.Null((await service.Run(manual: true))!.Error);
+
+        db.ChangeTracker.Clear();
+        Assert.True(await db.Orders.AnyAsync(o => o.Id == done.Id));
+        Assert.True(await db.Orders.AnyAsync(o => o.Id == open.Id));
+        Assert.False(await db.Orders.AnyAsync(o => o.Id == rated.Id));
+        var rating = await db.OrderRatings.SingleAsync(r => r.VendorId == vendorId && r.VendorScore == 4 && r.OrderId == null);
+        Assert.Equal(vendorId, rating.VendorId);
     }
 
     [Fact]

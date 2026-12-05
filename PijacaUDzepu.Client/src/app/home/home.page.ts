@@ -258,6 +258,19 @@ export class HomePage implements OnInit {
     this.loadProducts();
   }
 
+  get hasActiveFilters(): boolean {
+    return !!(this.searchTerm || this.selectedVendorId || this.selectedCategory || this.selectedStallId || this.showFavorites);
+  }
+
+  clearSearchAndFilters() {
+    this.searchTerm = '';
+    this.selectedVendorId = null;
+    this.selectedCategory = null;
+    this.selectedStallId = null;
+    this.showFavorites = false;
+    this.loadProducts();
+  }
+
   // ---- omiljeni ----
   showFavorites = false;
 
@@ -436,7 +449,8 @@ export class HomePage implements OnInit {
     const otherMarket = this.cartService.isOtherMarket(product);
     // Korpa sa druge pijace se prazni pre dodavanja, pa je tada pre bilo 0
     const before = otherMarket ? 0 : this.cartService.getQuantity(product.id);
-    if (!(await this.cartService.addOrAsk(product, qty))) return;
+    this.motion.prepareFlight();
+    if (!(await this.cartService.addOrAsk(product, qty))) { this.motion.endFlight(); return; }
     this.selectedQty[product.id] = 0;
     // Stanje može da ograniči količinu: poruka kaže koliko je zaista dodato
     const after = this.cartService.getQuantity(product.id);
@@ -445,6 +459,8 @@ export class HomePage implements OnInit {
     if (added > 0) {
       const card = (event?.target as Element | null)?.closest('.product-card');
       this.motion.flyToCart(card?.querySelector('.product-img'));
+    } else {
+      this.motion.endFlight();
     }
     const amount = (n: number) => `${this.ts.num(n)} ${this.getUnitLabel(product.unit, n)}`;
     const message = added <= 0

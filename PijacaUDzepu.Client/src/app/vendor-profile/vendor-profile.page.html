@@ -73,7 +73,7 @@
         @if (saving) {
           <ion-spinner name="crescent" slot="start"></ion-spinner>
         }
-        Sačuvaj
+        Sačuvaj podatke tezge
       </ion-button>
     </form>
   }
@@ -95,17 +95,25 @@
         @if (earlyCloseToday) {
           <p class="early">
             Danas zatvarate u <strong>{{ earlyCloseToday }}</strong>
-            <ion-button size="small" fill="clear" (click)="setEarlyClose(null)">Poništi</ion-button>
+            <ion-button fill="clear" (click)="setEarlyClose(null)">Poništi</ion-button>
+          </p>
+        }
+        @if (closedDates.includes(today)) {
+          <p class="early">
+            Danas ne radite – kupci vide kada se otvarate.
+            <ion-button fill="clear" [disabled]="savingAvailability" (click)="reopenToday()">Ipak radim danas</ion-button>
           </p>
         }
         <div class="today-actions">
-          <ion-button size="small" fill="outline" color="danger" [disabled]="savingAvailability || closedDates.includes(today)" (click)="closeToday()">
-            Danas ne radim
-          </ion-button>
+          @if (!closedDates.includes(today)) {
+            <ion-button fill="outline" color="danger" [disabled]="savingAvailability" (click)="closeToday()">
+              Danas ne radim
+            </ion-button>
+          }
           <span class="early-input">
             Danas zatvaram u
             <input type="time" [(ngModel)]="earlyCloseInput" aria-label="Danas zatvaram u" />
-            <ion-button size="small" fill="outline" [disabled]="savingAvailability || !earlyCloseInput" (click)="setEarlyClose(earlyCloseInput)">Sačuvaj</ion-button>
+            <ion-button fill="outline" [disabled]="savingAvailability || !earlyCloseInput" (click)="setEarlyClose(earlyCloseInput)">Zatvori tada</ion-button>
           </span>
         </div>
       </div>
@@ -136,7 +144,7 @@
       </div>
       <div class="add-date">
         <label class="date-label">Datum <input type="date" [(ngModel)]="newClosedDate" [min]="today" aria-label="Neradni dan" /></label>
-        <ion-button size="small" fill="outline" [disabled]="!newClosedDate" (click)="addClosedDate()">Dodaj</ion-button>
+        <ion-button fill="outline" [disabled]="!newClosedDate" (click)="addClosedDate()">Dodaj</ion-button>
       </div>
       <ion-button expand="block" (click)="saveAvailability()" [disabled]="savingAvailability" class="ion-margin-top">
         @if (savingAvailability) {
@@ -212,6 +220,8 @@
           <ion-input label="Nova lozinka" labelPlacement="floating" type="password"
           [(ngModel)]="newPassword" name="newPassword" required minlength="8"></ion-input>
         </ion-item>
+        <!-- Pravilo lozinke odmah ispod polja, kao na registraciji (DP17) -->
+        <p class="password-rule" [class.error-text]="newPassword && !passwordOk">Najmanje 8 znakova i bar jedno malo slovo.</p>
         <ion-item>
           <ion-input label="Potvrdite novu lozinku" labelPlacement="floating" type="password"
           [(ngModel)]="confirmPassword" name="confirmPassword" required></ion-input>
@@ -222,7 +232,7 @@
           </p>
         }
         <ion-button expand="block" type="submit"
-          [disabled]="changingPassword || !currentPassword || !newPassword || !confirmPassword || !passwordsMatch || newPassword.length < 8"
+          [disabled]="changingPassword || !currentPassword || !newPassword || !confirmPassword || !passwordsMatch || !passwordOk"
           class="ion-margin-top">
           @if (changingPassword) {
             <ion-spinner name="crescent" slot="start"></ion-spinner>

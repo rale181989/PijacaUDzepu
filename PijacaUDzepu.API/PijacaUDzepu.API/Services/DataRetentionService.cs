@@ -92,6 +92,15 @@ public class DataRetentionService : IDataRetentionService
     public async Task<MaintenanceRun?> Run(bool manual, DateTime? nowUtc = null)
     {
         if (!await Gate.WaitAsync(0)) return null;
+        // I između više instanci servera (preklapanje pri deploy-u): Postgres advisory lock na istoj vezi
+        await _context.Database.OpenConnectionAsync();
+        var locked = await _context.Database.SqlQueryRaw<bool>("SELECT pg_try_advisory_lock(73120401) AS \"Value\"").SingleAsync();
+        if (!locked)
+        {
+            await _context.Database.CloseConnectionAsync();
+            Gate.Release();
+            return null;
+        }
         try
         {
             var now = nowUtc ?? DateTime.UtcNow;
@@ -124,7 +133,14 @@ public class DataRetentionService : IDataRetentionService
                     Add("Rešeni zahtevi za podršku", await _context.SupportRequests
                         .Where(r => r.IsResolved && r.ResolvedAt < now.AddDays(-s.SupportResolvedDays)).ExecuteDeleteAsync());
                 if (s.AnonymizeAfterMonths > 0)
-                    Add("Anonimizovane porudžbine", await Anonymize(now.AddMonths(-s.AnonymizeAfterMonths)));
+                {
+                    var before = now.AddMonths(-s.AnonymizeAfterMonths);
+                    Add("Anonimizovane porudžbine", await Anonymize(before));
+                    // Komentar uz ocenu je slobodan tekst; zvezdice ostaju za prosek prodavca
+                    await _context.OrderRatings
+                        .Where(r => r.Comment != null && r.Order != null && r.Order.CreatedAt < before && !OpenStatuses.Contains(r.Order.Status))
+                        .ExecuteUpdateAsync(set => set.SetProperty(r => r.Comment, (string?)null));
+                }
                 if (ArchiveEnabled)
                     await ArchiveOldMonths(now, parts);
 
@@ -139,8 +155,11 @@ public class DataRetentionService : IDataRetentionService
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Održavanje baze nije uspelo.");
+                _context.ChangeTracker.Clear();
+                _context.MaintenanceRuns.Attach(run);
                 run.Summary = parts.Count == 0 ? "" : string.Join(" · ", parts);
                 run.Error = ex.Message.Length > 2000 ? ex.Message[..2000] : ex.Message;
+                _context.Entry(run).State = EntityState.Modified;
             }
             run.FinishedAt = DateTime.UtcNow;
             await _context.SaveChangesAsync();
@@ -149,6 +168,8 @@ public class DataRetentionService : IDataRetentionService
         }
         finally
         {
+            try { await _context.Database.ExecuteSqlRawAsync("SELECT pg_advisory_unlock(73120401)"); } catch { /* veza se zatvara svakako */ }
+            await _context.Database.CloseConnectionAsync();
             Gate.Release();
         }
     }
@@ -158,6 +179,7 @@ public class DataRetentionService : IDataRetentionService
         _context.Orders
             .Where(o => o.CreatedAt < before && !OpenStatuses.Contains(o.Status) &&
                 (o.ContactPhone != null || o.DeliveryAddress != null || o.GuestEmail != null || o.Note != null || o.TrackingCode != null ||
+                 o.VendorMessage != null || (o.NotDeliveredReason != null && o.NotDeliveredReason != "–") ||
                  (o.CustomerId == null && o.GuestName != null && o.GuestName != AnonymizedName && o.GuestName != DeletedAccountName)))
             .ExecuteUpdateAsync(set => set
                 .SetProperty(o => o.ContactPhone, (string?)null)
@@ -165,7 +187,14 @@ public class DataRetentionService : IDataRetentionService
                 .SetProperty(o => o.GuestEmail, (string?)null)
                 .SetProperty(o => o.Note, (string?)null)
                 .SetProperty(o => o.TrackingCode, (string?)null)
+                .SetProperty(o => o.VendorMessage, (string?)null)
+                .SetProperty(o => o.NotDeliveredReason, o => o.NotDeliveredReason == null ? null : "–")
                 .SetProperty(o => o.GuestName, o => o.CustomerId == null && o.GuestName != DeletedAccountName ? AnonymizedName : o.GuestName));
+
+    // Završene porudžbine starije od roka čija korpa (CheckoutId) nema nijednu otvorenu porudžbinu
+    private IQueryable<Order> ArchivableOrders(DateTime limitUtc) =>
+        _context.Orders.Where(o => o.CreatedAt < limitUtc && !OpenStatuses.Contains(o.Status)
+            && (o.CheckoutId == null || !_context.Orders.Any(x => x.CheckoutId == o.CheckoutId && OpenStatuses.Contains(x.Status))));
 
     // Celi meseci (lokalno vreme) stariji od roka: fajl u arhivu, zbir u OrderArchives, pa brisanje iz baze
     private async Task ArchiveOldMonths(DateTime now, List<string> parts)
@@ -175,8 +204,7 @@ public class DataRetentionService : IDataRetentionService
 
         for (var i = 0; i < Settings.MaxArchiveMonthsPerRun; i++)
         {
-            var oldest = await _context.Orders
-                .Where(o => o.CreatedAt < limitUtc && !OpenStatuses.Contains(o.Status))
+            var oldest = await ArchivableOrders(limitUtc)
                 .MinAsync(o => (DateTime?)o.CreatedAt);
             if (oldest == null) return;
 
@@ -186,17 +214,17 @@ public class DataRetentionService : IDataRetentionService
             var toUtc = LocalTime.ToUtc(monthStart.AddMonths(1));
 
             // Samo podaci koji trebaju za kasnije provere i izveštaje – bez telefona, adrese, e-pošte i napomene
-            var orders = await _context.Orders.AsNoTracking()
-                .Where(o => o.CreatedAt >= fromUtc && o.CreatedAt < toUtc && o.CreatedAt < limitUtc && !OpenStatuses.Contains(o.Status))
+            var orders = await ArchivableOrders(limitUtc).AsNoTracking()
+                .Where(o => o.CreatedAt >= fromUtc && o.CreatedAt < toUtc)
                 .OrderBy(o => o.Id)
                 .Select(o => new
                 {
                     o.Id, o.CheckoutId, o.CreatedAt, o.UpdatedAt, o.Status, o.Fulfillment,
-                    o.VendorId, VendorName = o.Vendor.Name, o.CustomerId, o.CourierId, o.TotalAmount, o.DeliveryFee,
-                    o.RespondedAt, o.CourierAssignedAt, o.PickedUpAt, o.DeliveredAt, o.NotDeliveredReason, o.VendorMessage,
+                    o.VendorId, VendorName = o.Vendor.Name, Guest = o.CustomerId == null, o.CourierId, o.TotalAmount, o.DeliveryFee,
+                    o.RespondedAt, o.CourierAssignedAt, o.PickedUpAt, o.DeliveredAt,
                     o.ClosedByAdminAt,
                     Items = o.Items.Select(it => new { it.ProductId, it.ProductName, it.Quantity, it.Unit, it.UnitPrice, it.TotalPrice }).ToList(),
-                    Rating = o.Rating == null ? null : new { o.Rating.VendorScore, o.Rating.CourierScore, o.Rating.Comment }
+                    Rating = o.Rating == null ? null : new { o.Rating.VendorScore, o.Rating.CourierScore }
                 })
                 .ToListAsync();
             if (orders.Count == 0) return;

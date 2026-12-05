@@ -1,5 +1,5 @@
 import { Component, inject } from '@angular/core';
-import { ToastController } from '@ionic/angular/lazy';
+import { AlertController, ToastController } from '@ionic/angular/lazy';
 import { MaintenanceService, StorageOverview } from '../services/maintenance.service';
 import { ordersWord, srPlural } from '../shared/plural';
 
@@ -14,6 +14,7 @@ import { ordersWord, srPlural } from '../shared/plural';
 export class AdminDataPage {
   private maintenance = inject(MaintenanceService);
   private toastController = inject(ToastController);
+  private alertController = inject(AlertController);
 
   data?: StorageOverview;
   loading = false;
@@ -36,7 +37,21 @@ export class AdminDataPage {
     });
   }
 
-  runNow() {
+  // Anonimizacija i (uz R2) arhiva se ne mogu vratiti: prvo potvrda (DQ13)
+  async runNow() {
+    if (this.running) return;
+    const alert = await this.alertController.create({
+      header: 'Pokrenuti čišćenje?',
+      message: 'Brisanje starih podataka i anonimizacija su nepovratni' + (this.data?.archiveEnabled ? ', a stare porudžbine se sele u arhivu.' : '.'),
+      buttons: [
+        { text: 'Nazad', role: 'cancel' },
+        { text: 'Pokreni', role: 'destructive', handler: () => { this.runConfirmed(); } }
+      ]
+    });
+    await alert.present();
+  }
+
+  private runConfirmed() {
     if (this.running) return;
     this.running = true;
     this.maintenance.run().subscribe({

@@ -8,19 +8,42 @@ ion-card-header {
   display: flex; justify-content: space-between; align-items: center;
 }
 
-.order-items ion-item { --min-height: 32px; --padding-start: 0; }
+// Stavke zbijeno, cena uz naziv (DP11): i porudžbina od 6 stavki ostaje pregledna
+.order-items { padding: 0; margin: 4px 0; }
+.item-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 0;
+  font-size: 15px;
+  color: var(--ion-text-color);
+  border-bottom: 1px solid rgba(var(--ion-text-color-rgb), 0.06);
+  .item-price { font-size: 14px; color: var(--ion-color-medium-shade); white-space: nowrap; font-variant-numeric: tabular-nums; }
+}
 .total-row { font-size: 16px; margin: 8px 0; color: var(--ion-color-primary); }
 .guest-info {
   display: flex; align-items: center; gap: 4px;
   font-size: 13px; color: var(--ion-color-dark); margin: 4px 0;
   ion-icon { font-size: 16px; color: var(--ion-color-medium); }
 }
-.note { font-style: italic; font-size: 13px; color: var(--ion-color-medium); }
+// Napomena kupca je važna za pripremu: istaknuta, ne bleda (DP3)
+.note {
+  display: flex; align-items: flex-start; gap: 6px;
+  margin: 6px 0; padding: 6px 10px; border-radius: 8px;
+  font-size: 14px; color: var(--ion-text-color);
+  background: rgba(var(--ion-color-warning-rgb), 0.14);
+  ion-icon { margin-top: 2px; flex-shrink: 0; }
+}
 .date { font-size: 13px; color: var(--ion-color-medium); }
 
+// Dugmad najmanje 48 px visoka, glavna radnja šira i desno (DP1)
 .action-buttons {
-  display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap;
+  display: flex; gap: 10px; margin-top: 12px;
+  ion-button { margin: 0; min-height: 48px; font-size: 16px; }
+  ion-button.secondary { flex: 1; }
+  ion-button.main { flex: 2; }
 }
+.with-message { margin: 4px 0 0; --padding-start: 0; font-size: 14px; }
 
 .badges {
   display: flex;
@@ -37,7 +60,7 @@ ion-card-header {
   font-size: 13px;
 }
 
-.rating { font-size: 13px; margin: 4px 0; .stars { color: #b8860b; font-size: 15px; } }
+.rating { font-size: 13px; margin: 4px 0; .stars { color: #8a6100; font-size: 15px; } }
 
 // Trag: porudžbinu je ručno zatvorio SuperAdmin
 .admin-closed {
@@ -68,9 +91,9 @@ ion-card-header {
 // Kupac: svaki podatak u svom redu; telefon se poziva dodirom
 .customer { margin: 6px 0; }
 .guest-info.respond-by {
-  color: var(--ion-color-warning-shade);
   font-weight: 600;
-  ion-icon { color: var(--ion-color-warning-shade); }
+  font-size: 14px;
+  ion-icon { color: inherit; }
 }
 .guest-info.phone {
   color: var(--ion-color-primary);

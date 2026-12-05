@@ -235,6 +235,11 @@ Aplikacija čita cenu sa servera, pa za ovo ne treba novi APK.
 
 ---
 
+## 4d. Koliko dugo kuriri vide porudžbinu (opciono)
+
+Kuriri dobijaju samo porudžbine koje su ponuđene u poslednja 24 sata; starija zaboravljena porudžbina se više ne nudi,
+a zatvara je administrator u „Otvorene porudžbine”. Drugi rok: na Render-u `Orders__CourierOfferHours` (broj sati).
+
 ## 4c. Potpis APK-a za Google Play (jednom, pre objave)
 
 Verzija se menja samo u `PijacaUDzepu.Client/package.json` („version”); Android i „Moj nalog” je čitaju odatle.
@@ -362,14 +367,17 @@ bez lozinke fajl ne može niko da otvori. Dok tajne nisu upisane, backup se samo
 2. Smisli dugu lozinku za šifrovanje (npr. 5–6 nasumičnih reči) i **zapiši je van računara** – bez nje backup ne vredi.
 3. GitHub → repozitorijum → **Settings → Secrets and variables → Actions → New repository secret**:
    `BACKUP_DATABASE_URL` = connection string, `BACKUP_PASSPHRASE` = lozinka.
-4. **Actions → Backup baze → Run workflow** – posle par minuta pod tim pokretanjem je fajl `pijaca-GGGG-MM-DD.dump.enc`.
+4. **Actions → Backup baze → Run workflow** – posle par minuta pod tim pokretanjem je fajl `pijaca-GGGG-MM-DD.dump.gpg`.
+   Dok tajne nisu upisane, pokretanje se završi sa upozorenjem „BACKUP NIJE NAPRAVLJEN”.
+5. GitHub gasi zakazane poslove posle 60 dana bez aktivnosti u repozitorijumu (pošalje e-mail): tada u **Actions → Backup baze**
+   pritisni **Enable workflow**.
 
-**Vraćanje** (na računaru sa Postgres alatima 17+ ili u Docker-u):
+**Vraćanje** (na računaru sa Postgres alatima **18 ili novijim** – dump pravi pg_dump 18 – ili u Docker-u `postgres:18`):
 ```
-openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass pass:'LOZINKA' -in pijaca-2026-12-07.dump.enc -out pijaca.dump
+gpg --decrypt --output pijaca.dump pijaca-2026-12-07.dump.gpg      # pita lozinku, ne ostaje u istoriji komandi
 pg_restore --no-owner --no-acl --clean --if-exists -d "postgresql://…nova-ili-probna-baza…" pijaca.dump
 ```
-Probu radi u novu Neon granu ili praznu bazu, ne u glavnu.
+Probu radi u novu Neon granu ili praznu bazu, ne u glavnu. gpg odbija izmenjen ili oštećen fajl („integrity check failed”).
 
 ---
 

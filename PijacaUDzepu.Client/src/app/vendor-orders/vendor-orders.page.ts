@@ -138,19 +138,41 @@ export class VendorOrdersPage implements OnInit, OnDestroy {
     await alert.present();
   }
 
-  // Odbijanje: gotov razlog jednim dodirom ili svoj tekst
+  // Odbijanje: gotov razlog ili svoj tekst; odbijanje se ne može vratiti, pa gotov razlog traži još jednu potvrdu (DP6)
   async reject(order: Order) {
     const reasons = ['Nestalo je robe', 'Danas ne radim', 'Ne mogu da spremim na vreme'];
     const sheet = await this.actionSheetController.create({
       header: `Razlog odbijanja #${order.id}`,
       subHeader: 'Kupac će dobiti ovu poruku.',
       buttons: [
-        ...reasons.map(reason => ({ text: reason, handler: () => { this.updateStatus(order, 'Rejected', reason); } })),
+        ...reasons.map(reason => ({ text: reason, handler: () => { this.confirmReject(order, reason); } })),
         { text: 'Drugi razlog…', handler: () => { this.respond(order, 'Rejected'); } },
         { text: 'Nazad', role: 'cancel' }
       ]
     });
     await sheet.present();
+  }
+
+  private async confirmReject(order: Order, reason: string) {
+    const alert = await this.alertController.create({
+      header: `Odbiti #${order.id}?`,
+      message: `Razlog: „${reason}”. Kupac dobija poruku, a odbijanje ne može da se vrati.`,
+      buttons: [
+        { text: 'Nazad', role: 'cancel' },
+        { text: 'Odbij', role: 'destructive', handler: () => { this.updateStatus(order, 'Rejected', reason); } }
+      ]
+    });
+    await alert.present();
+  }
+
+  // Napomena o kuriru ima smisla samo dok je porudžbina otvorena (ne na odbijenim i završenim, DP19)
+  isOpen(order: Order): boolean {
+    return ['Pending', 'Confirmed', 'ReadyForPickup', 'InDelivery'].includes(order.status);
+  }
+
+  // Kurirska porudžbina bez kurira starija od 24 h više se ne nudi kuririma (server: Orders:CourierOfferHours, DP24)
+  isStale(order: Order): boolean {
+    return order.status !== 'Pending' && Date.now() - new Date(order.createdAt).getTime() > 24 * 3600 * 1000;
   }
 
   readonly ordersWord = ordersWord;
@@ -182,7 +204,7 @@ export class VendorOrdersPage implements OnInit, OnDestroy {
       buttons: [
         { text: 'Nazad', role: 'cancel' },
         {
-          text: reject ? 'Odbij' : 'Pošalji',
+          text: reject ? 'Odbij' : status === 'Confirmed' ? 'Potvrdi' : 'Pošalji',
           role: reject ? 'destructive' : undefined,
           handler: data => {
             const message = data?.message?.trim();

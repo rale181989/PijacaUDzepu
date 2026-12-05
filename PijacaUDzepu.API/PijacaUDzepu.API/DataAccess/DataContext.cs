@@ -120,7 +120,8 @@ public class DataContext : IdentityDbContext<User, Role, int,
         builder.Entity<OrderRating>(entity =>
         {
             entity.HasIndex(r => r.OrderId).IsUnique();
-            entity.HasOne(r => r.Order).WithOne(o => o.Rating).HasForeignKey<OrderRating>(r => r.OrderId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(r => r.Order).WithOne(o => o.Rating).HasForeignKey<OrderRating>(r => r.OrderId).OnDelete(DeleteBehavior.SetNull);
+            entity.HasIndex(r => r.VendorId);
         });
 
         builder.Entity<PasswordReset>(entity =>

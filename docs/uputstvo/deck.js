@@ -306,7 +306,7 @@ async function build() {
   s.title('Nalog kupca');
   s.steps([
     { h: 'Registracija', d: 'Nalog nije obavezan. Upisujete telefon i adresu (sprat, stan i e-mail po želji); oni se sami upisuju u korpu. Porudžbine koje ste sa tog telefona napravili kao gost prelaze na nalog.' },
-    { h: 'Moje porudžbine', d: 'Ikonica gore desno, pored korpe: crveni broj su porudžbine u toku i „poskoči” kad stigne promena. Spisak sa statusom, iznosom, načinom preuzimanja, porukom prodavca i imenom kurira. Odbijena ili nedostavljena porudžbina je crvena, sa razlogom.' },
+    { h: 'Moje porudžbine', d: 'Ikonica gore desno, pored korpe: crveni broj su porudžbine u toku i „poskoči” kad stigne promena. Tab „U toku” pokazuje današnje porudžbine: broj, status i „Prati porudžbinu”; „Istorija” sve ranije – prvo one koje nisu završene, pa završene, odbijene i otkazane, sa „Oceni”, „Poruči ponovo” i „Obriši” (gore „Obriši sve završene”). Odbijena ili nedostavljena porudžbina je crvena, sa razlogom.' },
     { h: 'Detalji', n: '→', d: 'Dodir na porudžbinu otvara detalje (sledeća strana).' }
   ], 0.6, 1.75, 5.2);
   s.phone('c-register', LEFT_X, PHONE_Y, PHONE_H, 'Registracija sa telefonom i adresom', [[1, 0.93, 0.56]]);
@@ -376,7 +376,7 @@ async function build() {
   s.steps([
     { h: 'Zvono i rok', d: 'Dok imate porudžbinu na čekanju, telefon zvoni. Odgovorite u roku koji piše na kartici: posle 15 minuta porudžbina se sama otkazuje.' },
     { h: 'Šta je poručeno', d: 'Kupac, telefon (dodirom ga pozovete), adresa, stavke, iznos i način: „Kurir“ ili „Rezervacija – lično preuzimanje“.' },
-    { h: 'Potvrdi ili Odbij', d: 'Uz potvrdu možete napisati poruku kupcu, npr. „Spremno za 30 min, tezga 14“. Kod odbijanja izaberite gotov razlog („Nestalo je robe”, „Danas ne radim”…) ili napišite svoj: kupac ga dobija u aplikaciji i e-mailom. Zvono staje kada odgovorite na sve.' }
+    { h: 'Potvrdi ili Odbij', d: '„Potvrdi” je jedan dodir; poruku kupcu (npr. „Spremno za 30 min, tezga 14“) pošaljite sa „Potvrdi uz poruku kupcu”. Kod odbijanja izaberite gotov razlog („Nestalo je robe”, „Danas ne radim”…) i potvrdite, ili napišite svoj: kupac ga dobija u aplikaciji i e-mailom. Najhitnija porudžbina je na vrhu. Zvono staje kada odgovorite na sve.' }
   ]);
   s.phone('v-orders', RIGHT_X, PHONE_Y, PHONE_H, 'Porudžbina na čekanju sa dugmadima Potvrdi i Odbij',
     [[2, 1.11, 0.35], [3, 0.65, 0.59]]);
@@ -431,7 +431,7 @@ async function build() {
   s.title('Radno vreme i neradni dani');
   s.steps([
     { h: 'Pauza', d: 'Prekidač „Privremeno ne primam porudžbine” važi odmah – npr. kad nestane robe ili napuštate tezgu.' },
-    { h: 'Radno vreme', d: '„Samo danas”: „Danas ne radim” ili „Danas zatvaram u …”, bez menjanja rasporeda. U nedeljnom rasporedu označite sve dane kada radite; neoznačeni dani su neradni.' },
+    { h: 'Radno vreme', d: '„Samo danas”: „Danas ne radim” (vraća se sa „Ipak radim danas”) ili „Danas zatvaram u …” („Poništi”), bez menjanja rasporeda. U nedeljnom rasporedu označite sve dane kada radite; neoznačeni dani su neradni.' },
     { h: 'Neradni dani', d: 'Odmor ili praznik: dodajte datum. Prošli datumi se brišu sami.' },
     { h: 'Šta vidi kupac', n: '✓', d: 'Van radnog vremena kupac vidi „Zatvoreno · otvara se sutra u 07:00” i ne može da poruči.' }
   ]);
@@ -448,7 +448,7 @@ async function build() {
     { h: 'Na smeni', d: 'Uključite prekidač da biste dobijali dostave. Van smene vam ne zvoni.' },
     { h: 'Zvono', d: 'Dostava stiže kada odgovore svi prodavci iz kupčeve korpe, pa vozite celu rutu odjednom. Dok niste odgovorili, telefon zvoni.' },
     { h: 'Odakle i kuda', d: 'Prodavac, pijaca i tezga, adresa dostave, vrednost robe i vaša usluga. Ime i telefon kupca vidite tek kada prihvatite.' },
-    { h: 'Odbij ili Prihvati', d: 'Dostavu dobija prvi kurir koji je prihvati. „Odbij“ je sklanja samo sa vašeg spiska; ako ste promašili, dodirnite „Vrati“ u poruci gore.' }
+    { h: 'Odbij ili Prihvati', d: 'Kartica pokazuje šta nosite (stavke, ≈ kg) i koliko naplaćujete. Dostavu dobija prvi kurir koji je prihvati. „Odbij“ je sklanja samo sa vašeg spiska; vraćate je sa „Vrati“ u poruci gore ili kasnije u „Sklonjene porudžbine” ispod liste.' }
   ]);
   s.phone('k-available', RIGHT_X, PHONE_Y, PHONE_H, 'Nova dostava sa dugmadima Odbij i Prihvati',
     [[1, 0.76, 0.17], [3, 0.9, 0.36], [4, 0.36, 0.565]]);
@@ -460,7 +460,7 @@ async function build() {
     { h: 'Moje dostave', d: 'Dostave u toku su na kartici „Moje“, sa imenom i telefonom kupca. Isporučene prelaze na karticu „Završene“.' },
     { h: 'Adresa', d: 'Dodir na adresu otvara rutu u Google mapama: preko pijace do kupca, za bicikl. Ako je prodavac označio tezgu, „Tezga na mapi” i „Do tezge” vode tačno do nje.' },
     { h: 'Preuzeo sam robu', d: 'Kada vam prodavac preda robu; aplikacija pita još jednom, jer kupac odmah dobija poruku.' },
-    { h: 'Isporučeno', n: '4', d: 'Posle predaje robe i naplate: aplikacija vas pita da li ste naplatili tačan iznos. Ako robu niste mogli da predate, „Nije dostavljeno” uz obavezan razlog; robu vratite prodavcu.' }
+    { h: 'Isporučeno', n: '4', d: 'Posle predaje robe i naplate: aplikacija vas pita da li ste naplatili tačan iznos (i upozori ako robu iz iste ture još niste preuzeli). Ako robu niste mogli da predate, „Nije dostavljeno” uz gotov razlog („Kupac se ne javlja”…) ili svoj; robu vratite prodavcu i u Obračunu štiklirajte „Vraćeno”.' }
   ]);
   s.phone('k-mine', RIGHT_X, PHONE_Y, PHONE_H, 'Prihvaćena dostava sa dugmetom Preuzeo sam robu',
     [[1, 0.93, 0.1], [2, 0.82, 0.45], [3, 0.93, 0.655]]);

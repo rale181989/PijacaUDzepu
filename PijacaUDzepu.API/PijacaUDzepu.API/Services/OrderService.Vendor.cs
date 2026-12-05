@@ -41,6 +41,8 @@ public partial class OrderService
 
         var active = await _context.Orders
             .Where(o => o.VendorId == vendorId && ActiveStatuses.Contains(o.Status))
+            // Zaboravljena porudžbina od pre više dana ne kvari spisak za danas (DP24); vidi se u "Aktivne" sa napomenom
+            .Where(o => o.CreatedAt >= OfferedSince)
             .Select(o => new { o.Status, Items = o.Items.Select(i => new PrepareLine(i.ProductName, i.Unit, i.Quantity)) })
             .ToListAsync();
         var todays = await _context.Orders
@@ -79,7 +81,15 @@ public partial class OrderService
         query = finished
             ? query.Where(o => !OpenStatuses.Contains(o.Status))
             : query.Where(o => OpenStatuses.Contains(o.Status));
-        query = query.OrderByDescending(o => o.CreatedAt).ThenByDescending(o => o.Id);
+        // Aktivne: prvo one koje čekaju odgovor, najstarija (rok ističe prva) na vrhu; ostale i završene od najnovije (DP4).
+        // Na vrh idu samo sveže (u prozoru automatskog odbijanja): zaboravljena od pre više dana (npr. posle zastoja
+        // servera) ne sme da gurne nove porudžbine na drugu stranu
+        var freshSince = DateTime.UtcNow.AddHours(-AutoRejectWindowHours);
+        query = finished
+            ? query.OrderByDescending(o => o.CreatedAt).ThenByDescending(o => o.Id)
+            : query.OrderBy(o => o.Status == OrderStatus.Pending && o.CreatedAt >= freshSince ? 0 : 1)
+                .ThenBy(o => o.Status == OrderStatus.Pending && o.CreatedAt >= freshSince ? o.CreatedAt : DateTime.MaxValue)
+                .ThenByDescending(o => o.CreatedAt).ThenByDescending(o => o.Id);
 
         var totalCount = await query.CountAsync();
 
@@ -118,6 +128,9 @@ public partial class OrderService
         order.Status = newStatus;
         order.UpdatedAt = DateTime.UtcNow;
         if (wasPending) order.RespondedAt = DateTime.UtcNow;
+        // Vreme koraka kod kupca (DK18): spremno, a kod rezervacije i preuzimanje na tezgi
+        if (newStatus == OrderStatus.ReadyForPickup) order.ReadyAt = DateTime.UtcNow;
+        if (newStatus == OrderStatus.Completed) order.DeliveredAt = DateTime.UtcNow;
         if (!string.IsNullOrWhiteSpace(message))
         {
             order.VendorMessage = message.Trim();

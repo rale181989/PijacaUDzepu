@@ -2,7 +2,7 @@ import { Component, OnDestroy, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { NavController, ToastController } from '@ionic/angular/lazy';
 import { ProductService } from '../services/product.service';
-import { PRODUCT_CATEGORIES, ProductInput } from '../models/product.model';
+import { PRODUCT_CATEGORIES, ProductCategory, ProductInput, ProductUnit } from '../models/product.model';
 import { TranslateService } from '../services/translate.service';
 import { environment } from '../../environments/environment';
 import { shrinkImage } from '../shared/image-file';
@@ -22,6 +22,7 @@ export class VendorProductFormPage implements OnDestroy {
 
   productId: number | null = null;
   model: ProductInput = VendorProductFormPage.emptyModel();
+  submitted = false;
   imageUrl: string | null = null;
   selectedFile: File | null = null;
   previewUrl: string | null = null;
@@ -34,7 +35,8 @@ export class VendorProductFormPage implements OnDestroy {
 
   private static emptyModel(): ProductInput {
     // Cena prazna (ne 0): inače se kucanjem dobija "0180"
-    return { name: '', price: null as unknown as number, unit: 'Kg', category: 'Povrce', productClass: null, isAvailable: true };
+    // Jedinica i kategorija se biraju svesno (DP16): ranije su "Kilogram" i "Povrće" bili unapred izabrani i ostajali pogrešni
+    return { name: '', price: null as unknown as number, unit: null as unknown as ProductUnit, category: null as unknown as ProductCategory, productClass: null, isAvailable: true };
   }
 
   // Ionic čuva stranicu u istoriji: pri svakom ulasku forma kreće od čistog stanja, inače bi "Dodaj proizvod"
@@ -42,6 +44,7 @@ export class VendorProductFormPage implements OnDestroy {
   ionViewWillEnter() {
     this.productId = null;
     this.model = VendorProductFormPage.emptyModel();
+    this.submitted = false;
     this.imageUrl = null;
     this.selectedFile = null;
     if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
@@ -81,6 +84,21 @@ export class VendorProductFormPage implements OnDestroy {
   async save() {
     // Dupli dodir: dugme se onemogući tek posle osvežavanja ekrana, pa bi drugi dodir napravio duplikat proizvoda
     if (this.saving) return;
+    // Prazna obavezna polja se obeleže i nabroje (DP15), umesto opšteg "Proverite unete podatke"
+    this.submitted = true;
+    const missing = [
+      !this.model.name?.trim() && 'naziv',
+      !(Number(this.model.price) > 0) && 'cenu',
+      !this.model.unit && 'jedinicu mere',
+      !this.model.category && 'kategoriju',
+    ].filter(Boolean);
+    if (missing.length) {
+      const toast = await this.toastController.create({
+        message: 'Upišite ili izaberite: ' + missing.join(', ') + '.', duration: 3500, color: 'warning', position: 'top'
+      });
+      await toast.present();
+      return;
+    }
     this.saving = true;
     const obs = this.isEdit
       ? this.productService.update(this.productId!, this.model)
@@ -97,7 +115,7 @@ export class VendorProductFormPage implements OnDestroy {
               if (!this.isEdit) this.productId = product.id;
               const toast = await this.toastController.create({
                 message: 'Proizvod je sačuvan, ali slika nije: ' + (err.error?.message || 'greška pri slanju slike.'),
-                duration: 5000, color: 'danger'
+                duration: 5000, color: 'danger', position: 'top'
               });
               await toast.present();
             }
@@ -109,7 +127,7 @@ export class VendorProductFormPage implements OnDestroy {
       error: async (err) => {
         this.saving = false;
         const toast = await this.toastController.create({
-          message: err.error?.message || 'Greška pri čuvanju', duration: 3000, color: 'danger'
+          message: err.error?.message || 'Greška pri čuvanju', duration: 3000, color: 'danger', position: 'top'
         });
         await toast.present();
       }
@@ -124,7 +142,7 @@ export class VendorProductFormPage implements OnDestroy {
 
   private async showSuccess() {
     const toast = await this.toastController.create({
-      message: this.isEdit ? 'Proizvod ažuriran' : 'Proizvod dodat', duration: 2000, color: 'success'
+      message: this.isEdit ? 'Proizvod ažuriran' : 'Proizvod dodat', duration: 2000, color: 'success', position: 'top'
     });
     await toast.present();
   }

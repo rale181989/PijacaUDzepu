@@ -50,9 +50,29 @@ export class TranslateService {
   }
 
   setLang(lang: Lang) {
+    const changed = lang !== this.lang;
     this.langSource.next(lang);
-    localStorage.setItem('lang', lang);
+    try { localStorage.setItem('lang', lang); } catch { /* privatni prozor */ }
     document.documentElement.lang = lang;
+    // Format brojeva (LOCALE_ID) se bira pri pokretanju: posle promene jezika aplikacija se ponovo učita (DK23)
+    if (changed && !navigator.userAgent.includes('jsdom')) setTimeout(() => location.reload(), 150);
+  }
+
+  // Gotovi razlozi prodavca i kurira stižu na srpskom; kupac ih vidi na svom jeziku (DK23)
+  private static readonly REASONS: Record<string, string> = {
+    'Nestalo je robe': 'reason.outOfStock',
+    'Danas ne radim': 'reason.closedToday',
+    'Ne mogu da spremim na vreme': 'reason.noTime',
+    'Kupac se ne javlja na telefon': 'reason.noAnswer',
+    'Kupac nije na adresi': 'reason.notAtAddress',
+    'Pogrešna adresa': 'reason.wrongAddress',
+    'Kupac odbio robu': 'reason.refused',
+  };
+
+  reason(text?: string | null): string {
+    if (!text) return '';
+    const key = TranslateService.REASONS[text.trim()];
+    return key ? this.t(key) : text;
   }
 
   private loadLang(): Lang {

@@ -122,6 +122,21 @@ public class OrdersController : BaseApiController
     public async Task<IActionResult> ClaimGuestOrders(ClaimOrdersDto dto) =>
         Ok(new { claimed = await _orderService.ClaimGuestOrders(User.GetUserId(), dto.TrackingCodes) });
 
+    // Kupac briše porudžbinu iz svoje istorije (ostaje prodavcu i izveštajima); bez id-ja sve završene
+    [Authorize(Policy = "RequireCustomer")]
+    [HttpPost("{id:int}/hide")]
+    public async Task<IActionResult> HideOrder(int id)
+    {
+        try { return Ok(new { hidden = await _orderService.HideCustomerOrders(User.GetUserId(), id) }); }
+        catch (KeyNotFoundException ex) { return NotFound(new { message = ex.Message }); }
+        catch (InvalidOperationException ex) { return BadRequest(new { message = ex.Message }); }
+    }
+
+    [Authorize(Policy = "RequireCustomer")]
+    [HttpPost("hide-finished")]
+    public async Task<IActionResult> HideFinishedOrders() =>
+        Ok(new { hidden = await _orderService.HideCustomerOrders(User.GetUserId(), null) });
+
     // Broj porudžbina kupca u toku (crveni broj na ikonici "Moje porudžbine")
     [HttpGet("my-active-count")]
     public async Task<IActionResult> GetMyActiveCount()
@@ -130,10 +145,10 @@ public class OrdersController : BaseApiController
     }
 
     [HttpGet("my-orders")]
-    public async Task<IActionResult> GetMyOrders([FromQuery] int skip = 0, [FromQuery] int take = 20)
+    public async Task<IActionResult> GetMyOrders([FromQuery] int skip = 0, [FromQuery] int take = 20, [FromQuery] bool? finished = null)
     {
         var userId = User.GetUserId();
-        var result = await _orderService.GetCustomerOrders(userId, skip, take);
+        var result = await _orderService.GetCustomerOrders(userId, skip, take, finished);
         return Ok(result);
     }
 

@@ -37,10 +37,24 @@ public class ReportService : IReportService
         var completed = orders.Where(o => o.Status == OrderStatus.Completed).ToList();
         var goods = completed.Sum(o => o.TotalAmount);
 
+        // Meseci čije su porudžbine preseljene u arhivu (DataRetentionService): izveštaj ih ne broji, pa kaže koliko ih je bilo (DQ4)
+        var firstMonth = new DateOnly(from.Year, from.Month, 1);
+        var archived = await _context.OrderArchives
+            .Where(a => a.Month >= firstMonth && a.Month <= to)
+            .GroupBy(a => a.Month)
+            .Select(g => new ArchivedMonthDto
+            {
+                Month = g.Key, Orders = g.Sum(a => a.OrderCount), Completed = g.Sum(a => a.CompletedCount),
+                GoodsTotal = g.Sum(a => a.GoodsTotal), DeliveryFees = g.Sum(a => a.DeliveryFees)
+            })
+            .OrderBy(a => a.Month)
+            .ToListAsync();
+
         return new OrdersReportDto
         {
             From = from,
             To = to,
+            Archived = archived,
             TotalOrders = orders.Count,
             CompletedOrders = completed.Count,
             RejectedOrders = orders.Count(o => o.Status == OrderStatus.Rejected),
@@ -95,12 +109,17 @@ public class ReportService : IReportService
                 o.ContactPhone,
                 o.Status,
                 o.TotalAmount,
-                o.CreatedAt
+                o.CreatedAt,
+                o.Id,
+                o.CheckoutId
             })
             .ToListAsync();
 
         return orders
-            .GroupBy(o => o.CustomerId.HasValue ? $"user-{o.CustomerId}" : $"guest-{PhoneKey(o.ContactPhone) ?? o.GuestName?.Trim().ToLowerInvariant()}")
+            // Anonimizovani gosti (DataRetentionService) nemaju telefon: svaka korpa je poseban kupac, ne jedan zbirni "Anonimizovano" (DQ1)
+            .GroupBy(o => o.CustomerId.HasValue ? $"user-{o.CustomerId}"
+                : o.GuestName == DataRetentionService.AnonymizedName ? $"guest-anon-{(o.CheckoutId?.ToString() ?? o.Id.ToString())}"
+                : $"guest-{PhoneKey(o.ContactPhone) ?? o.GuestName?.Trim().ToLowerInvariant()}")
             .Select(g =>
             {
                 var last = g.MaxBy(o => o.CreatedAt)!;

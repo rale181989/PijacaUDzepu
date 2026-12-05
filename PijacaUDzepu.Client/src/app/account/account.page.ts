@@ -65,7 +65,11 @@ export class AccountPage implements OnInit {
   }
 
   get canChange(): boolean {
-    return !!this.currentPassword && this.newPassword.length >= 8 && this.passwordsMatch && !this.changing;
+    return !!this.currentPassword && this.passwordOk && this.passwordsMatch && !this.changing;
+  }
+
+  get passwordOk(): boolean {
+    return this.newPassword.length >= 8 && /[a-zčćšžđа-яё]/.test(this.newPassword);
   }
 
   changePassword() {

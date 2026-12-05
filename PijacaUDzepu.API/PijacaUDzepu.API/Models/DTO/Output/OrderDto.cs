@@ -52,6 +52,7 @@ public class OrderDto
     public bool AutoRejected { get; set; }
     public DateTime? PickedUpAt { get; set; }
     public DateTime? DeliveredAt { get; set; }
+    public DateTime? ReadyAt { get; set; }
 
     public List<OrderItemDto> Items { get; set; } = new();
     // Ocena kupca posle preuzimanja (null dok nije ocenjena)

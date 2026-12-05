@@ -9,7 +9,7 @@ test('jedan dodir otvara potvrdu prodavca i prihvata dostavu kod kurira', async 
   const kupacApi = await apiAs(await login('kupac'));
   const mk = async (fulfillment: string) => (await (await kupacApi.post('/api/orders', { data: { items: [{ productId: product.id, quantity: 1 }], fulfillment, contactPhone: '0641112233', deliveryAddress: 'Dunavska 5, Novi Sad' } })).json())[0].id as number;
 
-  // Prodavac: jedan dodir na "Potvrdi" treba da otvori dijalog
+  // Prodavac: jedan dodir na "Potvrdi" potvrđuje porudžbinu (bez dijaloga; poruka kupcu je posebno dugme)
   const pickupId = await mk('Pickup');
   const prodavac = await newPhone(browser, await login('marko'));
   await prodavac.page.goto('/vendor-orders');
@@ -17,8 +17,7 @@ test('jedan dodir otvara potvrdu prodavca i prihvata dostavu kod kurira', async 
   await pCard.scrollIntoViewIfNeeded();
   await prodavac.page.waitForTimeout(1500);
   await button(pCard, 'Potvrdi').tap();
-  await prodavac.page.waitForTimeout(1500);
-  await expect(prodavac.page.locator('ion-alert')).toHaveCount(1);
+  await expect.poll(async () => (await (await kupacApi.get(`/api/orders/${pickupId}`)).json()).status, { timeout: 10000 }).toBe('Confirmed');
 
   // Kurir: jedan dodir na "Prihvati" treba da pošalje zahtev
   const courierId = await mk('Courier');

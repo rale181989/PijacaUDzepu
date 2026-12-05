@@ -17,11 +17,13 @@ namespace PijacaUDzepu.API.Services;
 // isporuka, nedostavljanje, obračun i usluga kurira jednom po korpi.
 public partial class OrderService
 {
-    public async Task<List<OrderDto>> GetAvailableCourierOrders(int courierId)
+    // declined: porudžbine koje je kurir sklonio ("Odbij"), da ih vrati i posle isteka poruke sa "Vrati" (DR15)
+    public async Task<List<OrderDto>> GetAvailableCourierOrders(int courierId, bool declined = false)
     {
         var orders = await OrdersWithDetails()
             .Where(o => o.Fulfillment == FulfillmentType.Courier && o.CourierId == null && o.CourierOfferedAt != null && CourierOfferStatuses.Contains(o.Status))
-            .Where(o => !_context.CourierDeclines.Any(d => d.OrderId == o.Id && d.CourierId == courierId))
+            .Where(o => o.CourierOfferedAt >= OfferedSince)
+            .Where(o => _context.CourierDeclines.Any(d => d.OrderId == o.Id && d.CourierId == courierId) == declined)
             .OrderByDescending(o => o.CreatedAt)
             .Take(100)
             .ToListAsync();
@@ -70,6 +72,7 @@ public partial class OrderService
         // Jedan uslovni UPDATE: od više kurira koji istovremeno prihvate, upis uspeva samo prvom
         var updated = await _context.Orders
             .Where(o => o.Id == orderId && o.Fulfillment == FulfillmentType.Courier && o.CourierId == null && o.CourierOfferedAt != null && CourierOfferStatuses.Contains(o.Status))
+            .Where(o => o.CourierOfferedAt >= OfferedSince)
             .ExecuteUpdateAsync(set => set
                 .SetProperty(o => o.CourierId, (int?)courierId)
                 .SetProperty(o => o.CourierAssignedAt, (DateTime?)now)
@@ -148,7 +151,7 @@ public partial class OrderService
         {
             updated = await _context.Orders
                 .Where(o => o.CheckoutId == checkoutId && o.Fulfillment == FulfillmentType.Courier && o.CourierId == null
-                    && o.CourierOfferedAt != null && CourierOfferStatuses.Contains(o.Status))
+                    && o.CourierOfferedAt != null && o.CourierOfferedAt >= OfferedSince && CourierOfferStatuses.Contains(o.Status))
                 .Where(o => !_context.Orders.Any(s => s.CheckoutId == checkoutId && s.CourierId != null && s.CourierId != courierId
                     && OpenStatuses.Contains(s.Status)))
                 .ExecuteUpdateAsync(set => set
@@ -206,15 +209,22 @@ public partial class OrderService
         var returns = await _context.Orders
             .Where(o => o.CourierId == courierId && o.Status == OrderStatus.NotDelivered && o.NotDeliveredAt >= fromUtc && o.NotDeliveredAt < toUtc)
             .OrderBy(o => o.NotDeliveredAt)
-            .Select(o => new SettlementReturnDto
+            .Select(o => new
             {
-                OrderId = o.Id, VendorName = o.Vendor.Name, MarketName = o.Vendor.Market.Name,
+                o.Id, VendorName = o.Vendor.Name, MarketName = o.Vendor.Market.Name,
                 StallLabel = o.Vendor.Stall != null ? o.Vendor.Stall.Label : null,
                 VendorPhone = o.Vendor.Phones.FirstOrDefault(),
-                Reason = o.NotDeliveredReason,
-                Items = string.Join(", ", o.Items.Select(i => i.ProductName))
+                o.NotDeliveredReason,
+                Items = o.Items.OrderBy(i => i.Id).Select(i => new { i.ProductName, i.Quantity, i.Unit }).ToList()
             })
             .ToListAsync();
+        // Sa količinom ("Šargarepa 3 kg"), da kurir zna šta tačno vraća (DR20)
+        var returnDtos = returns.Select(o => new SettlementReturnDto
+        {
+            OrderId = o.Id, VendorName = o.VendorName, MarketName = o.MarketName, StallLabel = o.StallLabel,
+            VendorPhone = o.VendorPhone, Reason = o.NotDeliveredReason,
+            Items = string.Join(", ", o.Items.Select(i => $"{i.ProductName} {i.Quantity:0.##} {UnitShort(i.Unit, i.Quantity)}"))
+        }).ToList();
 
         return new CourierSettlementDto
         {
@@ -239,7 +249,7 @@ public partial class OrderService
                 OrderId = d.Id, DeliveredAt = d.DeliveredAt, VendorName = d.VendorName,
                 DeliveryAddress = d.DeliveryAddress, Goods = d.TotalAmount, Fee = d.DeliveryFee
             }).ToList(),
-            Returns = returns
+            Returns = returnDtos
         };
     }
 
@@ -365,6 +375,14 @@ public partial class OrderService
         await _context.SaveChangesAsync();
     }
 
+    private static string UnitShort(ProductUnit unit, decimal qty) => unit switch
+    {
+        ProductUnit.Kg => "kg", ProductUnit.Gram => "g", ProductUnit.Litar => "l", ProductUnit.Komad => "kom",
+        ProductUnit.Veza => qty == 1 ? "veza" : qty is >= 2 and <= 4 ? "veze" : "veza",
+        ProductUnit.Pakovanje => "pak", ProductUnit.Kutija => "kut", ProductUnit.Flasa => "flaša",
+        _ => unit.ToString()
+    };
+
     // Prodavac je potvrdio dostavu: kuriri na smeni je dobijaju i zvoni im dok je neko ne prihvati
     private async Task NotifyCouriersNewOrder(Order order)
     {
@@ -376,9 +394,12 @@ public partial class OrderService
 
         await _hubContext.Clients.Groups(onShift.Select(id => $"user_{id}").ToList())
             .SendAsync("CourierNewOrder", MapToCourierPreview(order));
+        // Tura od više tezgi: obaveštenje kaže koliko tezgi (DR17)
+        var stalls = order.CheckoutId == null ? 1 : await _context.Orders.CountAsync(o => o.CheckoutId == order.CheckoutId
+            && o.CourierOfferedAt != null && CourierOfferStatuses.Contains(o.Status));
         // Zvoni kuriru dok porudžbinu ne prihvati ili odbije (ili dok je ne preuzme drugi kurir)
         await _pushService.SendAlarm(onShift, CourierAlarmTag(order.Id),
-            "Nova porudžbina za dostavu",
+            stalls > 1 ? $"Nova tura za dostavu ({stalls} tezge)" : "Nova porudžbina za dostavu",
             $"{order.Vendor.Name} ({order.Vendor.Market?.Name}) → {order.DeliveryAddress}",
             "/courier-orders");
     }

@@ -12,7 +12,9 @@
     background: var(--ion-color-light, #f4f5f8);
     border: none;
     padding: 8px 14px;
-    font-size: 0.8rem;
+    min-height: 40px;
+    min-width: 52px;
+    font-size: 0.85rem;
     font-weight: 600;
     color: var(--ion-color-medium-shade, #808289);
     cursor: pointer;
@@ -72,10 +74,9 @@ ion-menu ion-item {
 
 ion-menu ion-item-divider {
   --background: var(--ion-color-light);
-  font-weight: 600;
-  text-transform: uppercase;
-  font-size: 0.75rem;
-  letter-spacing: 0.5px;
+  font-weight: 700;
+  font-size: 0.8rem;
+  letter-spacing: 0.2px;
 }
 
 // Desktop nav bar
@@ -324,12 +325,24 @@ ion-menu ion-item-divider {
   line-height: 1.15;
 }
 
-// Admin ima mnogo linkova u gornjem meniju: na ekranima užim od 1600 px samo ikonice (naziv na prelaz mišem),
-// a natpis ostaje uz otvorenu stranu, da se uvek zna gde ste
-@media (max-width: 1599px) {
-  .nav-links a.admin-link {
-    padding: 8px 10px;
-    > span:not(.notif-badge) { display: none; }
-    &.active > span:not(.notif-badge) { display: inline; }
+// Admin ima mnogo linkova u gornjem meniju (devet sa linkovima kupca): na svakoj širini samo ikonice (naziv na
+// prelaz mišem), a natpis ostaje uz otvorenu stranu; sa natpisima "Podaci" i "Podrška" su padali ispod izbora jezika
+.nav-links a.admin-link {
+  padding: 8px 10px;
+  > span:not(.notif-badge) { display: none; }
+  &.active > span:not(.notif-badge) { display: inline; }
+}
+
+// Admin na užem računaru (do 1280 px): bez naziva aplikacije i natpisa "Početna"/"Korpa"/"admin"/"Odjava",
+// da svih devet linkova stane pored izbora jezika (DQ2; natpis ostaje na prelazu mišem)
+@media (max-width: 1279px) {
+  .desktop-nav.admin-nav {
+    .brand-name { display: none; }
+    .nav-links a:not(.admin-link) > span:not(.cart-badge):not(.notif-badge) { display: none; }
+    .nav-links a { padding: 8px 9px; }
+    .nav-auth a > span, .nav-auth button > span { display: none; }
   }
 }
+
+// Porudžbine i korpa desno (posle jezika, naloga i odjave): grupa se ne razvlači kao glavni linkovi
+.nav-links.nav-shop { flex: 0 0 auto; margin-left: 8px; padding-left: 8px; border-left: 1px solid rgba(255, 255, 255, 0.25); }

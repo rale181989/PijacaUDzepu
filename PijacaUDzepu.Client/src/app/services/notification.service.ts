@@ -30,7 +30,13 @@ export function vendorLateButtons(ts: TranslateService, data: VendorLate) {
 
 export function rejectionText(ts: TranslateService, data: { orderId: number; vendorName?: string; message?: string }): string {
   const head = `${ts.t('orders.order')} #${data.orderId} ${ts.t('order.rejectedToast')}`;
-  return data.message ? `${head}. ${data.vendorName}: ${data.message}` : `${head}.`;
+  return data.message ? `${head}. ${data.vendorName}: ${ts.reason(data.message)}` : `${head}.`;
+}
+
+// Poruka prodavca uz promenu statusa kaže i šta se desilo: "Potvrđena · Marko Voće: Spremam…" (DK12)
+export function statusMessageText(ts: TranslateService, data: { orderId: number; status?: string; vendorName?: string; message?: string }): string {
+  const status = data.status ? ts.t('status.' + data.status) : '';
+  return `#${data.orderId} ${status} · ${data.vendorName}: ${ts.reason(data.message)}`;
 }
 
 export type CourierEvent =
@@ -281,7 +287,7 @@ export class NotificationService {
           if (data.status === 'Rejected') {
             await this.showToast(rejectionText(this.ts, data), 'danger', 10000);
           } else if (data.message) {
-            await this.showToast(`${data.vendorName}: ${data.message}`, 'primary');
+            await this.showToast(statusMessageText(this.ts, data), 'primary');
           } else if (data.status === 'InDelivery') {
             await this.showToast(`#${data.orderId}: ${this.ts.t('order.onTheWay')}`, 'success');
           } else if (data.status === 'NotDelivered') {
@@ -332,7 +338,7 @@ export class NotificationService {
         this.ringAgain();
         this.courierAvailableSubject.next(this.courierAvailableCount + 1);
         this.courierEventsSubject.next({ type: 'new', order });
-        await this.showToast(`Nova porudžbina za dostavu: ${order.vendorName} → ${order.deliveryAddress ?? ''}`, 'tertiary');
+        this.courierNewToast(order);
       });
     });
 
@@ -419,11 +425,47 @@ export class NotificationService {
     this.supportOpenSubject.next(0);
   }
 
+  private lastToast?: { el: HTMLIonToastElement; message: string; color: string; at: number };
+
   private async showToast(message: string, color: string, duration = 4000) {
+    const last = this.lastToast;
+    if (last && last.color === color && Date.now() - last.at < 1500 && last.message !== message) {
+      message = `${last.message}\n${message}`;
+      last.el.dismiss().catch(() => {});
+    }
     const toast = await this.toastController.create({
       message, duration, position: 'top', color,
-      buttons: duration > 4000 ? [{ text: 'OK', role: 'cancel' }] : undefined
+      buttons: duration > 4000 ? [{ text: 'OK', role: 'cancel' }] : undefined,
+      cssClass: 'multiline-toast'
     });
+    this.lastToast = { el: toast, message, color, at: Date.now() };
     await toast.present();
+  }
+
+  // Tura od više tezgi stiže kao više događaja (po jedan za svaku tezgu): jedna poruka "Nova tura (N tezge)" (DR17)
+  private pendingCourierToast?: { checkoutId?: string | null; orders: Order[]; timer: ReturnType<typeof setTimeout> };
+
+  private courierNewToast(order: Order) {
+    const p = this.pendingCourierToast;
+    if (p && order.checkoutId && p.checkoutId === order.checkoutId) {
+      p.orders.push(order);
+      return;
+    }
+    if (p) { clearTimeout(p.timer); this.flushCourierToast(); }
+    this.pendingCourierToast = {
+      checkoutId: order.checkoutId, orders: [order],
+      timer: setTimeout(() => this.ngZone.run(() => this.flushCourierToast()), 700)
+    };
+  }
+
+  private async flushCourierToast() {
+    const p = this.pendingCourierToast;
+    this.pendingCourierToast = undefined;
+    if (!p) return;
+    const first = p.orders[0];
+    const text = p.orders.length > 1
+      ? `Nova tura za dostavu (${p.orders.length} tezge): ${p.orders.map(o => o.vendorName).join(', ')} → ${first.deliveryAddress ?? ''}`
+      : `Nova porudžbina za dostavu: ${first.vendorName} → ${first.deliveryAddress ?? ''}`;
+    await this.showToast(text, 'tertiary');
   }
 }

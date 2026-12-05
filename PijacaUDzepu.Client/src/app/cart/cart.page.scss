@@ -139,3 +139,17 @@
 }
 // Ionic crta i svoju liniju ispod polja pored linije reda: ostaje samo jedna
 .hint-wrap ion-item ion-input { --border-width: 0; }
+
+// ───── Agenti 4. 12. (kupac) ─────
+// − / + ispod podataka o stavci, dugmad 44 px (DK6, DK8)
+ion-item ion-label .quantity-controls {
+  justify-content: flex-start;
+  margin-top: 6px;
+  ion-button { min-width: 44px; min-height: 44px; }
+}
+.nowrap { white-space: nowrap; }
+ion-label { white-space: normal; }
+// Greška e-maila odmah ispod polja (DK10)
+.field-error { margin: 4px 16px 0; font-size: 13px; color: var(--ion-color-danger); }
+// Dugme koje još ne može da pošalje izgleda prigušeno, ali na dodir kaže šta fali (DK11)
+ion-button.not-ready { opacity: 0.55; }

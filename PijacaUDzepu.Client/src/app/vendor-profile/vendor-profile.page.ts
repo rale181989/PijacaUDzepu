@@ -288,15 +288,57 @@ export class VendorProfilePage implements OnInit {
     this.saveQuick({ ...this.saved, ordersPaused: paused }, paused ? 'Pauza uključena – kupci ne mogu da poručuju' : 'Ponovo primate porudžbine');
   }
 
-  closeToday() {
+  // "Danas ne radim" zatvara tezgu za ceo dan: prvo potvrda, a "Ipak radim danas" je vraća (DP7)
+  async closeToday() {
     if (!this.saved) return;
-    this.saveQuick({ ...this.saved, closedDates: [...new Set([...this.saved.closedDates, this.today])].sort() }, 'Danas ne radite – kupci vide kada se otvarate');
+    const alert = await this.alertController.create({
+      header: 'Danas ne radite?',
+      message: 'Tezga je zatvorena do kraja dana i kupci ne mogu da poručuju. Možete je vratiti sa „Ipak radim danas”.',
+      buttons: [
+        { text: 'Nazad', role: 'cancel' },
+        { text: 'Zatvori za danas', role: 'destructive', handler: () => {
+          this.saveQuick({ ...this.saved!, closedDates: [...new Set([...this.saved!.closedDates, this.today])].sort() }, 'Danas ne radite – kupci vide kada se otvarate');
+        } }
+      ]
+    });
+    await alert.present();
   }
 
-  setEarlyClose(time: string | null) {
+  reopenToday() {
+    if (!this.saved) return;
+    this.saveQuick({ ...this.saved, closedDates: this.saved.closedDates.filter(d => d !== this.today) }, 'Danas radite po rasporedu');
+  }
+
+  // Vreme koje je već prošlo odmah zatvara tezgu: to se kaže pre čuvanja (DP8)
+  async setEarlyClose(time: string | null) {
+    if (!this.saved) return;
+    if (time) {
+      const now = new Date();
+      const nowHm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      if (time <= nowHm) {
+        const alert = await this.alertController.create({
+          header: `${time} je već prošlo`,
+          message: 'Tezga se zatvara odmah i kupci do kraja dana ne mogu da poručuju.',
+          buttons: [
+            { text: 'Nazad', role: 'cancel' },
+            { text: 'Zatvori odmah', role: 'destructive', handler: () => { this.applyEarlyClose(time); } }
+          ]
+        });
+        await alert.present();
+        return;
+      }
+    }
+    this.applyEarlyClose(time);
+  }
+
+  private applyEarlyClose(time: string | null) {
     if (!this.saved) return;
     this.saveQuick({ ...this.saved, earlyCloseToday: time }, time ? `Danas zatvarate u ${time}` : 'Danas radite po rasporedu');
     this.earlyCloseInput = '';
+  }
+
+  get passwordOk(): boolean {
+    return this.newPassword.length >= 8 && /[a-zčćšžđ]/.test(this.newPassword);
   }
 
   // Čuva samo pauzu ili izuzetak za danas, uz poslednji sačuvani raspored (nesačuvane izmene rasporeda ostaju na ekranu)

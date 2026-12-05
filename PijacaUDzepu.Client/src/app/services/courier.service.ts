@@ -48,8 +48,8 @@ export class CourierService {
     return this.http.post<Order>(`${this.baseUrl}/orders/${id}/not-delivered`, { reason });
   }
 
-  getAvailableOrders() {
-    return this.http.get<Order[]>(`${this.baseUrl}/available-orders`);
+  getAvailableOrders(declined = false) {
+    return this.http.get<Order[]>(`${this.baseUrl}/available-orders` + (declined ? '?declined=true' : ''));
   }
 
   // Aktivne dostave (sve) ili završene/otkazane (po stranama)

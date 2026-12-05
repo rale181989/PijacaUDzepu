@@ -195,7 +195,7 @@
     margin: 0 0 2px;
     font-size: 13px;
     font-weight: 600;
-    color: #b8860b;
+    color: #8a6100;
     span { font-weight: 400; color: var(--ion-color-medium); }
   }
   .out-of-stock {
@@ -384,7 +384,9 @@ app-footer {
 .filters-bar .filter-btn.fav-filter {
   flex: 0 0 auto;
   padding: 8px 10px;
+  gap: 6px;
   ion-icon { font-size: 18px; color: var(--ion-color-danger); }
+  .fav-label { font-size: 13px; white-space: nowrap; }
   &.active { border-color: var(--ion-color-danger); background: rgba(var(--ion-color-danger-rgb), 0.08); }
 }
 
@@ -472,4 +474,41 @@ ion-card ion-button[expand="block"] {
     gap: 16px;
     .market-card { margin: 0; }
   }
+}
+
+// ───── Agenti 4. 12. (kupac) ─────
+// Filteri u mreži 2×2 umesto četiri reda: prvi red proizvoda je bliže vrhu (DK22); polja visoka 44 px (DK6)
+.filters-bar .filter-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.filters-bar .filter-btn { min-height: 44px; }
+// Slova koja silaze ispod reda (j, p, g, у) se više ne seku (DK2)
+.filters-bar .filter-btn .filter-btn-text { line-height: 1.35; padding: 1px 0; }
+// Naziv proizvoda u dva reda (DK3), pijaca i tezga isto, da broj tezge ne nestane na ruskom (DK4)
+.product-card .product-name {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-height: 1.25;
+}
+.product-card .product-location {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+// Zvezdice ocene tamnije (kontrast, DK5)
+.product-card .product-rating { color: #8a6100; }
+// Dodirne površine (DK6): − / + 40 px, srce 40 px, "Dodaj" 44 px
+.qty-controls ion-button { width: 40px; height: 40px; }
+.product-card .fav-btn { width: 40px; height: 40px; }
+.card-bottom > ion-button[expand="block"] { min-height: 44px; }
+
+// Uski telefoni: "Omiljeni" i pretraga staju zajedno ("Traži proizvod…" se ne seče)
+@media (max-width: 400px) {
+  .filters-bar .search-row { gap: 6px; }
+  .filters-bar .filter-btn.fav-filter { padding: 6px 8px; gap: 4px; .fav-label { font-size: 12px; } }
+  .filters-bar .filter-btn.sort-btn { padding: 8px 10px; }
 }

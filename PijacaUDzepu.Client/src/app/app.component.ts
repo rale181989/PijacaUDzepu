@@ -8,6 +8,8 @@ import { NotificationService } from './services/notification.service';
 import { PushService } from './services/push.service';
 import { GuestOrdersService } from './services/guest-orders.service';
 import { TranslateService, Lang } from './services/translate.service';
+import { MotionService } from './services/motion.service';
+import { combineLatest } from 'rxjs';
 import { Router } from '@angular/router';
 
 @Component({
@@ -18,6 +20,7 @@ import { Router } from '@angular/router';
 })
 export class AppComponent {
   authService = inject(AuthService);
+  private motion = inject(MotionService);
   private cartService = inject(CartService);
   notificationService = inject(NotificationService);
   private pushService = inject(PushService);
@@ -32,8 +35,13 @@ export class AppComponent {
   readonly isNative = Capacitor.isNativePlatform();
 
   constructor() {
-    this.cartService.cart$.subscribe(items => {
-      this.cartCount = items.length; // broj stavki, ne zbir količina
+    // Na računaru isto: broj u gornjem meniju raste kad slika sleti u "Korpa" (DK21)
+    combineLatest([this.cartService.cart$, this.motion.flying$]).subscribe(([items, flying]) => {
+      if (!flying || items.length < this.cartCount) this.cartCount = items.length; // broj stavki, ne zbir količina
+    });
+    // Prodavac i kurir imaju strane samo na srpskom: bez mešavine jezika u meniju (izbor jezika im se ne prikazuje)
+    this.authService.currentUser$.subscribe(() => {
+      if (this.authService.isStaff && this.ts.lang !== 'sr') this.ts.setLang('sr');
     });
   }
 

@@ -164,7 +164,7 @@ export class CartPage implements OnInit {
     if (!this.authService.isLoggedIn && !this.guestName.trim()) missing.push(this.ts.t('cart.missingName'));
     if (!this.phone.trim()) missing.push(this.ts.t('cart.missingPhone'));
     if (!this.emailValid) missing.push(this.ts.t('cart.missingEmail'));
-    if (!this.address.trim()) missing.push(this.ts.t('cart.missingAddress'));
+    // Adresa nije potrebna za rezervaciju: za kurira je traži posebna narandžasta napomena (DK9)
     return missing;
   }
 
@@ -185,9 +185,26 @@ export class CartPage implements OnInit {
     return this.canReserve && this.address.trim().length > 0;
   }
 
+  // Dugme koje još ne može da pošalje porudžbinu kaže šta fali i stavi kursor u prvo prazno polje (DK11)
+  private async explainMissing(fulfillment: FulfillmentType) {
+    const missing = [...this.missingFields];
+    if (fulfillment === 'Courier' && !this.address.trim()) missing.push(this.ts.t('cart.missingAddress'));
+    if (this.marketNames.length > 1) missing.push(this.ts.t('cart.pickupPlaces'));
+    const toast = await this.toastController.create({
+      message: `${this.ts.t('cart.missing')}: ${missing.join(', ')}.`, duration: 3500, color: 'warning', position: 'top'
+    });
+    await toast.present();
+    const empty = Array.from(document.querySelectorAll<HTMLElement>('app-cart .order-section ion-input'))
+      .find(el => !(el as HTMLIonInputElement).value && el.offsetParent);
+    (empty as HTMLIonInputElement | undefined)?.setFocus?.();
+  }
+
   async submitOrder(fulfillment: FulfillmentType) {
     if (this.submitting) return;
-    if (fulfillment === 'Pickup' ? !this.canReserve : !this.canCourier) return;
+    if (fulfillment === 'Pickup' ? !this.canReserve : !this.canCourier) {
+      await this.explainMissing(fulfillment);
+      return;
+    }
 
     const goods = this.cartService.total;
     const message = fulfillment === 'Pickup'
@@ -248,7 +265,9 @@ export class CartPage implements OnInit {
         this.guestName = '';
         this.address = deliveryAddressOf(this.authService.currentUser);
         // Umesto zelene poruke na dnu: kvačica i konfete preko ekrana dok se otvara praćenje
-        this.motion.celebrate(fulfillment === 'Pickup' ? this.ts.t('cart.reserveSuccess') : this.ts.t('cart.orderSuccess'));
+        const numbers = this.ts.t('cart.orderNumber').replace('{0}', orders.map(o => '#' + o.id).join(', '));
+        this.motion.celebrate(fulfillment === 'Pickup' ? this.ts.t('cart.reserveSuccess') : this.ts.t('cart.orderSuccess'),
+          fulfillment === 'Pickup' ? numbers : `${numbers} ${this.ts.t('cart.orderSuccessNext')}`);
         const trackingCode = orders[0]?.trackingCode;
         if (this.authService.isLoggedIn) {
           this.router.navigateByUrl('/my-orders');

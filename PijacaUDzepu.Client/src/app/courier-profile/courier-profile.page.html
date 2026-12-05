@@ -63,6 +63,7 @@
           <ion-input label="Nova lozinka" labelPlacement="floating" type="password"
           [(ngModel)]="newPassword" name="newPassword" required minlength="8"></ion-input>
         </ion-item>
+        <p class="password-rule" [class.error-text]="newPassword && !passwordOk">Najmanje 8 znakova i bar jedno malo slovo.</p>
         <ion-item>
           <ion-input label="Potvrdite novu lozinku" labelPlacement="floating" type="password"
           [(ngModel)]="confirmPassword" name="confirmPassword" required></ion-input>
@@ -71,7 +72,7 @@
           <p class="error-text">Lozinke se ne poklapaju</p>
         }
         <ion-button expand="block" type="submit"
-          [disabled]="changingPassword || !currentPassword || !newPassword || !confirmPassword || !passwordsMatch || newPassword.length < 8"
+          [disabled]="changingPassword || !currentPassword || !newPassword || !confirmPassword || !passwordsMatch || !passwordOk"
           class="ion-margin-top">
           @if (changingPassword) {
             <ion-spinner name="crescent" slot="start"></ion-spinner>

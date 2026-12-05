@@ -17,8 +17,11 @@
 
 .pager-size {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
   gap: 8px;
+  > span { white-space: nowrap; }
   font-size: 13px;
   color: var(--ion-color-medium);
 
@@ -30,4 +33,5 @@
 @media (max-width: 420px) {
   .pager-label { display: none; }
   .pager-nav { gap: 8px; }
+  .pager-nav ion-button { min-width: 48px; min-height: 44px; }
 }

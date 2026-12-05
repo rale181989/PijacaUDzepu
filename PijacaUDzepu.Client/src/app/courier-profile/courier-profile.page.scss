@@ -25,3 +25,7 @@
   color: var(--ion-color-medium);
   margin: 0 0 8px;
 }
+
+// Pravilo nove lozinke ispod polja (DP17)
+.password-rule { margin: 4px 16px 0; font-size: 13px; color: var(--ion-color-medium-shade); }
+.error-text { color: var(--ion-color-danger); }

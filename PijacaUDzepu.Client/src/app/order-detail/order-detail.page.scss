@@ -51,7 +51,7 @@ ion-card-header {
 .rating-card {
   strong { display: block; margin-bottom: 4px; }
   p { margin: 2px 0; }
-  .stars { color: #b8860b; font-size: 16px; }
+  .stars { color: #8a6100; font-size: 16px; }
 }
 .detail-actions { padding: 0 16px; }
 
@@ -81,3 +81,6 @@ ion-card-header {
 
 /* Dugmad za poziv i put do tezge: dovoljno velika za palac */
 .contact-actions ion-button { min-height: 44px; }
+
+// Precrtane su stavke i iznos, ne i naslov "Stavke" (DK17)
+.struck ion-list-header, .struck ion-list-header ion-label { text-decoration: none; }

@@ -43,8 +43,10 @@ export class OrderService {
     return this.http.get<{ courierFee: number }>(`${this.baseUrl}/delivery-options`);
   }
 
-  getMyOrders(skip = 0, take = 20) {
-    const params = new HttpParams().set('skip', skip.toString()).set('take', take.toString());
+  // finished: false = "U toku", true = "Istorija", bez vrednosti = sve
+  getMyOrders(skip = 0, take = 20, finished?: boolean) {
+    let params = new HttpParams().set('skip', skip.toString()).set('take', take.toString());
+    if (finished !== undefined) params = params.set('finished', String(finished));
     return this.http.get<PagedResult<Order>>(`${this.baseUrl}/my-orders`, { params });
   }
 
@@ -89,5 +91,14 @@ export class OrderService {
 
   cancelOrder(id: number) {
     return this.http.put<Order>(`${this.baseUrl}/${id}/cancel`, {});
+  }
+
+  // Brisanje iz istorije kupca (porudžbina mu se više ne prikazuje; prodavcu i izveštajima ostaje)
+  hideOrder(id: number) {
+    return this.http.post<{ hidden: number }>(`${this.baseUrl}/${id}/hide`, {});
+  }
+
+  hideFinishedOrders() {
+    return this.http.post<{ hidden: number }>(`${this.baseUrl}/hide-finished`, {});
   }
 }

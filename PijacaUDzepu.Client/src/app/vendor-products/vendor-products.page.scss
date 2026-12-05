@@ -22,3 +22,6 @@ ion-item.off {
   background: var(--ion-color-medium);
   vertical-align: middle;
 }
+
+// "Cena" dovoljno velika za palac (DP1)
+.price-btn { min-height: 44px; min-width: 64px; font-size: 15px; }

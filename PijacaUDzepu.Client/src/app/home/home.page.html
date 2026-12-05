@@ -104,6 +104,8 @@
         <button class="filter-btn fav-filter" [class.active]="showFavorites" (click)="toggleFavoritesFilter()"
           [attr.aria-pressed]="showFavorites" [attr.aria-label]="'fav.filter' | t" [title]="'fav.filter' | t">
           <ion-icon [name]="showFavorites ? 'heart' : 'heart-outline'"></ion-icon>
+          <!-- Natpis uz srce: samo ikonica nije bila jasna -->
+          <span class="fav-label">{{ 'fav.filter' | t }}</span>
         </button>
         <button class="filter-btn sort-btn" (click)="openFilterModal('sort')"
           [attr.aria-label]="('home.sortBy' | t) + ': ' + getSortLabel(sortBy)" [title]="getSortLabel(sortBy)">
@@ -351,7 +353,13 @@
     @if (!loading && !connectionError && products.length === 0) {
       <div class="empty-state">
         <ion-icon [name]="showFavorites ? 'heart-outline' : 'leaf-outline'" size="large"></ion-icon>
-        <p>{{ (showFavorites ? (favorites.isEmpty ? 'fav.empty' : 'fav.emptyHere') : 'home.noProducts') | t }}</p>
+        <p>{{ (showFavorites ? (favorites.isEmpty ? 'fav.empty' : 'fav.emptyHere') : 'home.noProducts') | t }}@if (!showFavorites && searchTerm) {
+          <span> {{ ('home.noProductsFor' | t).replace('{0}', searchTerm) }}</span>
+        }</p>
+        <!-- Prazna pretraga nudi izlaz (DK24) -->
+        @if (hasActiveFilters) {
+          <ion-button fill="outline" (click)="clearSearchAndFilters()">{{ 'home.clearFilters' | t }}</ion-button>
+        }
       </div>
     }
     @if (products.length > 0) {
@@ -376,7 +384,7 @@
                       }
                     </div>
                     <div class="product-name-row">
-                      <h3 class="product-name">{{ product.name }}</h3>
+                      <h3 class="product-name" [title]="product.name">{{ product.name }}</h3>
                     </div>
                     <p class="product-vendor">{{ product.vendorName }}</p>
                     <!-- Red za ocenu postoji i bez ocene (prazan), da sve kartice u redu imaju isti raspored -->

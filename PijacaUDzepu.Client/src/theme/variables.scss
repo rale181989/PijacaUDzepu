@@ -20,12 +20,13 @@
   --ion-color-tertiary-shade: #515ea9;
   --ion-color-tertiary-tint: #6c7ac6;
 
-  --ion-color-success: #4caf50;
-  --ion-color-success-rgb: 76, 175, 80;
+  // Zelena za dugmad i bedževe sa belim slovima: tamnija, da se čita i na suncu (kontrast 5:1, ranije #4caf50 = 2,8:1)
+  --ion-color-success: #2e7d32;
+  --ion-color-success-rgb: 46, 125, 50;
   --ion-color-success-contrast: #ffffff;
   --ion-color-success-contrast-rgb: 255, 255, 255;
-  --ion-color-success-shade: #439946;
-  --ion-color-success-tint: #5eb762;
+  --ion-color-success-shade: #286e2c;
+  --ion-color-success-tint: #43894a;
 
   --ion-color-warning: #ff9800;
   --ion-color-warning-rgb: 255, 152, 0;
@@ -41,12 +42,13 @@
   --ion-color-danger-shade: #d73a2f;
   --ion-color-danger-tint: #f5564a;
 
-  --ion-color-medium: #9e9e9e;
-  --ion-color-medium-rgb: 158, 158, 158;
-  --ion-color-medium-contrast: #000000;
-  --ion-color-medium-contrast-rgb: 0, 0, 0;
-  --ion-color-medium-shade: #8b8b8b;
-  --ion-color-medium-tint: #a8a8a8;
+  // Sporedni tekst (datumi, pijaca i tezga, napomene): tamnije sive, kontrast 5:1 (ranije #9e9e9e = 2,7:1)
+  --ion-color-medium: #6b6b6b;
+  --ion-color-medium-rgb: 107, 107, 107;
+  --ion-color-medium-contrast: #ffffff;
+  --ion-color-medium-contrast-rgb: 255, 255, 255;
+  --ion-color-medium-shade: #5e5e5e;
+  --ion-color-medium-tint: #7a7a7a;
 
   --ion-color-light: #f5f5f5;
   --ion-color-light-rgb: 245, 245, 245;

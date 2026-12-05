@@ -17,17 +17,21 @@
 
   @if (!loading) {
     <form (ngSubmit)="save()">
+      <p class="required-legend"><span>*</span> obavezno polje</p>
       <ion-item>
         <ion-input label="Naziv proizvoda" labelPlacement="floating"
-        [(ngModel)]="model.name" name="name" required></ion-input>
+        [(ngModel)]="model.name" name="name" required
+        [class.ion-invalid]="submitted && !model.name.trim()" [class.ion-touched]="submitted" errorText="Upišite naziv proizvoda."></ion-input>
       </ion-item>
       <ion-item>
         <ion-input label="Cena (din)" labelPlacement="floating" type="number"
-        [(ngModel)]="model.price" name="price" required min="0.01"></ion-input>
+        [(ngModel)]="model.price" name="price" required min="0.01"
+        [class.ion-invalid]="submitted && !(model.price > 0)" [class.ion-touched]="submitted" errorText="Cena mora biti veća od 0."></ion-input>
       </ion-item>
       <ion-item>
         <ion-select label="Jedinica mere" labelPlacement="floating"
-          [(ngModel)]="model.unit" name="unit" interface="popover" class="req">
+          [(ngModel)]="model.unit" name="unit" interface="popover" class="req" placeholder="Izaberite"
+          [class.missing]="submitted && !model.unit">
           <ion-select-option value="Kg">Kilogram (kg)</ion-select-option>
           <ion-select-option value="Gram">Gram (g)</ion-select-option>
           <ion-select-option value="Komad">Komad</ion-select-option>
@@ -40,7 +44,8 @@
       </ion-item>
       <ion-item>
         <ion-select label="Kategorija" labelPlacement="floating"
-          [(ngModel)]="model.category" name="category" interface="popover" class="req">
+          [(ngModel)]="model.category" name="category" interface="popover" class="req" placeholder="Izaberite"
+          [class.missing]="submitted && !model.category">
           @for (c of categories; track c) {
             <ion-select-option [value]="c.value">{{ c.label }}</ion-select-option>
           }

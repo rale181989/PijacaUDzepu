@@ -41,9 +41,9 @@ public class CouriersController : BaseApiController
     }
 
     [HttpGet("available-orders")]
-    public async Task<IActionResult> GetAvailableOrders()
+    public async Task<IActionResult> GetAvailableOrders([FromQuery] bool declined = false)
     {
-        var orders = await _orderService.GetAvailableCourierOrders(User.GetUserId());
+        var orders = await _orderService.GetAvailableCourierOrders(User.GetUserId(), declined);
         return Ok(orders);
     }
 

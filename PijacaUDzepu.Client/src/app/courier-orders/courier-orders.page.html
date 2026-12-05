@@ -55,7 +55,10 @@
           <ion-icon name="git-merge-outline"></ion-icon>
           <div>
             <strong>Ista dostava · {{ group.orders.length }} tezge</strong>
-            <p>{{ group.orders[0].deliveryAddress || 'Adresa nije uneta' }} · usluga {{ feeOf(group.orders) | number:'1.0-0' }} din za celu turu</p>
+            <p>{{ group.orders[0].deliveryAddress || 'Adresa nije uneta' }}</p>
+            <p>Naplatiti ukupno <strong>{{ routeTotal(group) | number:'1.0-0' }} din</strong> (usluga {{ feeOf(group.orders) | number:'1.0-0' }} din za celu turu)@if (weightOf(group.orders) > 0) {
+              <span> · ≈ {{ weightOf(group.orders) | number:'1.0-1' }} kg</span>
+            }</p>
           </div>
         </div>
       }
@@ -88,7 +91,7 @@
                 <div>
                   <strong>Preuzimanje</strong>
                   <p>{{ order.vendorName }}</p>
-                  <p class="muted">{{ order.marketName }}@if (order.stallLabel) {
+                  <p class="stall-line">{{ order.marketName }}@if (order.stallLabel) {
                     <span> · Tezga {{ order.stallLabel }}</span>
                   }</p>
                 </div>
@@ -101,8 +104,14 @@
                 </div>
               </div>
             </div>
-            <p class="summary">{{ order.items.length }} {{ itemsWord(order.items.length) }} · roba {{ order.totalAmount | number:'1.0-0' }} din@if (order.deliveryFee > 0) {
-              <strong> · usluga {{ order.deliveryFee | number:'1.0-0' }} din</strong>
+            <!-- Šta se nosi, pre prihvatanja (DR3): stavke i približna težina -->
+            <p class="preview-items">{{ itemsText(order) }}@if (weightOf([order]) > 0) {
+              <span class="muted"> · ≈ {{ weightOf([order]) | number:'1.0-1' }} kg</span>
+            }</p>
+            <p class="summary">roba {{ order.totalAmount | number:'1.0-0' }} din@if (order.deliveryFee > 0) {
+              <span> + usluga {{ order.deliveryFee | number:'1.0-0' }} din</span>
+            }@if (group.orders.length === 1) {
+              <strong> · naplatiti {{ order.amountToPay | number:'1.0-0' }} din</strong>
             }</p>
             <!-- Tura sa više tezgi se prihvata ili odbija samo cela (dugmad iznad kartica) -->
             @if (group.orders.length === 1) {
@@ -133,6 +142,28 @@
     }
   }
 
+  @if (!loading && tab === 'available') {
+    <div class="declined-box">
+      <ion-button fill="clear" (click)="toggleDeclined()">
+        <ion-icon [name]="showDeclined ? 'chevron-up-outline' : 'eye-off-outline'" slot="start"></ion-icon>
+        {{ showDeclined ? 'Sakrij sklonjene' : 'Sklonjene porudžbine' }}@if (declined.length > 0) {
+          <span>&nbsp;({{ declined.length }})</span>
+        }
+      </ion-button>
+      @if (showDeclined) {
+        @if (declined.length === 0) {
+          <p class="muted">Niste sklonili nijednu porudžbinu koja je još slobodna.</p>
+        }
+        @for (o of declined; track o.id) {
+          <div class="declined-row">
+            <span>#{{ o.id }} {{ o.vendorName }} <span class="muted">→ {{ o.deliveryAddress }}</span></span>
+            <ion-button fill="outline" (click)="restore(o)">Vrati</ion-button>
+          </div>
+        }
+      }
+    </div>
+  }
+
   <!-- Moje: dostave u toku; Završene: isporučene, odbijene i otkazane (po stranama) -->
   @if (!loading && (tab === 'mine' || tab === 'finished')) {
     @if (tab === 'mine' && activeMine.length === 0) {
@@ -154,9 +185,11 @@
           <strong><ion-icon name="navigate-outline"></ion-icon> Ruta: {{ route.orders.length }} tezge → kupac</strong>
           <ol>
             @for (o of route.orders; track o) {
-              <li>#{{ o.id }} {{ o.vendorName }} <span class="muted">– {{ o.marketName }}@if (o.stallLabel) {
+              <li [class.done]="o.status === 'InDelivery'">#{{ o.id }} {{ o.vendorName }} <span class="muted">– {{ o.marketName }}@if (o.stallLabel) {
                 <span>, tezga {{ o.stallLabel }}</span>
-              }</span></li>
+              }</span>@if (o.status === 'InDelivery') {
+                <span class="picked"> ✓ preuzeto</span>
+              }</li>
             }
             <li><strong>Kupac:</strong> {{ route.address || 'Adresa nije uneta' }}</li>
           </ol>
@@ -187,7 +220,7 @@
               <div>
                 <strong>Preuzimanje</strong>
                 <p>{{ order.vendorName }}</p>
-                <p class="muted">{{ order.marketName }}@if (order.stallLabel) {
+                <p class="stall-line">{{ order.marketName }}@if (order.stallLabel) {
                   <span> · Tezga {{ order.stallLabel }}</span>
                 }</p>
                 @for (phone of order.vendorPhones; track phone) {
@@ -197,7 +230,7 @@
                 }
                 <!-- Do preuzimanja: tezga na mapi (prodavac je pritisnuo "Ovde sam") ili bar pijaca; posle preuzimanja nestaje -->
                 @if (tab === 'mine' && order.status !== 'InDelivery' && pickupPoint(order); as point) {
-                  <div class="stall-map-actions">
+                  <div class="stall-map-actions equal">
                     <ion-button fill="outline" (click)="toggleMap(order.id)">
                       <ion-icon name="map-outline" slot="start"></ion-icon>
                       {{ mapOpen[order.id] ? 'Sakrij mapu' : (stallPoint(order) ? 'Tezga na mapi' : 'Pijaca na mapi') }}
@@ -236,7 +269,7 @@
               </div>
             </div>
           </div>
-          <ion-list lines="none" class="order-items">
+          <ion-list lines="none" class="order-items" [class.hidden]="tab === 'finished'">
             @for (item of order.items; track item) {
               <ion-item>
                 <ion-label><p>{{ item.productName }} — {{ item.quantity | number:'1.0-2' }} {{ getUnitLabel(item.unit, item.quantity) }}</p></ion-label>
@@ -244,9 +277,18 @@
               </ion-item>
             }
           </ion-list>
-          <p class="summary">Za naplatu: <strong>{{ order.amountToPay | number:'1.0-0' }} din</strong>&nbsp;<span class="muted">(roba {{ order.totalAmount | number:'1.0-0' }}@if (order.deliveryFee > 0) {
-          + usluga {{ order.deliveryFee | number:'1.0-0' }}
-        })</span></p>
+          <!-- Nedostavljena nije naplaćena (DR18); deo ture kaže koliko se naplaćuje za celu turu (DR8) -->
+          @if (order.status !== 'NotDelivered') {
+            <p class="summary">Za naplatu: <strong>{{ order.amountToPay | number:'1.0-0' }} din</strong>&nbsp;<span class="muted">(roba {{ order.totalAmount | number:'1.0-0' }}@if (order.deliveryFee > 0) {
+              <span> + usluga {{ order.deliveryFee | number:'1.0-0' }}</span>
+            })</span></p>
+          }
+          @if (tab === 'mine' && routeOf(order); as route) {
+            <p class="tour-total"><ion-icon name="git-merge-outline"></ion-icon> Deo ture od {{ route.orders.length }} tezge – od kupca naplatiti ukupno <strong>{{ routeTotal(route) | number:'1.0-0' }} din</strong></p>
+          }
+          @if (tab === 'finished' && order.deliveredAt) {
+            <p class="muted">Isporučeno {{ order.deliveredAt | date:'dd.MM. HH:mm' }}</p>
+          }
         @if (order.note) {
           <p class="note">Napomena: {{ order.note }}</p>
         }
@@ -276,7 +318,7 @@
           </ion-button>
         }
         @if (order.status === 'InDelivery') {
-          <ion-button expand="block" color="danger" fill="outline"
+          <ion-button expand="block" color="danger" fill="outline" class="not-delivered-btn"
             [disabled]="busyId === order.id" (click)="markNotDelivered(order)">
             <ion-icon name="close-circle-outline" slot="start"></ion-icon>
             Nije dostavljeno
@@ -345,6 +387,9 @@
           @if (r.vendorPhone) {
             <a class="muted" [href]="'tel:' + r.vendorPhone"><br>{{ r.vendorPhone }}</a>
           }
+        </span>
+        <span class="amount-col">
+          <ion-checkbox [checked]="isHanded('r' + r.orderId)" (ionChange)="toggleHanded('r' + r.orderId)" labelPlacement="start">Vraćeno</ion-checkbox>
         </span>
       </div>
     }

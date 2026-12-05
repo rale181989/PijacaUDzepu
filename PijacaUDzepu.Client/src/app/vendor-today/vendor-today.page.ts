@@ -35,7 +35,8 @@ export class VendorTodayPage {
     setTimeout(() => event.target.complete(), 500);
   }
 
-  unit(u: string): string {
-    return this.ts.t('unit.' + u) || u;
+  // Sa množinom: "3 veze", "5 veza" (DP12)
+  unit(u: string, qty?: number | null): string {
+    return this.ts.unit(u, qty);
   }
 }

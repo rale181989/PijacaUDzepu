@@ -21,7 +21,7 @@
       <ion-card-header>
         <ion-card-title>{{ order.vendorName }}</ion-card-title>
         <ion-badge [color]="getStatusColor(order.status)">
-          {{ getStatusLabel(order.status, order.fulfillment) }}
+          {{ getStatusLabel(order.status, order.fulfillment, order) }}
         </ion-badge>
       </ion-card-header>
       <ion-card-content>
@@ -92,7 +92,7 @@
           <p>{{ 'order.autoRejectedText' | t }}</p>
         }
         @if (order.vendorMessage && !order.autoRejected) {
-          <p>{{ order.vendorMessage }}</p>
+          <p>{{ order.vendorMessage | reason }}</p>
         }
       </ion-card-content>
     </ion-card>
@@ -101,7 +101,7 @@
     <ion-card class="vendor-message-card rejected">
       <ion-card-content>
         <strong><ion-icon name="close-circle-outline"></ion-icon> {{ 'order.notDeliveredTitle' | t }}</strong>
-        <p>{{ order.notDeliveredReason }}</p>
+        <p>{{ order.notDeliveredReason | reason }}</p>
       </ion-card-content>
     </ion-card>
   }
@@ -117,7 +117,7 @@
     <ion-card class="vendor-message-card">
       <ion-card-content>
         <strong><ion-icon name="chatbubble-ellipses-outline"></ion-icon> {{ 'order.vendorMessage' | t }}</strong>
-        <p>{{ order.vendorMessage }}</p>
+        <p>{{ order.vendorMessage | reason }}</p>
       </ion-card-content>
     </ion-card>
   }
@@ -187,6 +187,13 @@
       </ion-card-content>
     </ion-card>
   }
+  <div class="total-row" [class.struck]="order.status === 'Rejected' || order.status === 'NotDelivered'">
+    <strong>{{ 'cart.total' | t }} {{ order.totalAmount | number:'1.0-0' }} {{ 'din' | t }}</strong>
+    @if (order.deliveryFee > 0) {
+      <p>{{ 'order.deliveryFee' | t }}: {{ order.deliveryFee | number:'1.0-0' }} {{ 'din' | t }}</p>
+      <strong>{{ 'order.amountToPay' | t }}: {{ order.amountToPay | number:'1.0-0' }} {{ 'din' | t }}</strong>
+    }
+  </div>
   <div class="detail-actions">
     @if (orderActions.canRate(order)) {
       <ion-button expand="block" (click)="rate()">
@@ -197,13 +204,6 @@
       <ion-button expand="block" fill="outline" (click)="orderActions.reorder(order)">
         <ion-icon name="refresh-outline" slot="start"></ion-icon> {{ 'reorder.button' | t }}
       </ion-button>
-    }
-  </div>
-  <div class="total-row" [class.struck]="order.status === 'Rejected' || order.status === 'NotDelivered'">
-    <strong>{{ 'cart.total' | t }} {{ order.totalAmount | number:'1.0-0' }} {{ 'din' | t }}</strong>
-    @if (order.deliveryFee > 0) {
-      <p>{{ 'order.deliveryFee' | t }}: {{ order.deliveryFee | number:'1.0-0' }} {{ 'din' | t }}</p>
-      <strong>{{ 'order.amountToPay' | t }}: {{ order.amountToPay | number:'1.0-0' }} {{ 'din' | t }}</strong>
     }
   </div>
 }

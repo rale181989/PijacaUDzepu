@@ -1,5 +1,5 @@
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
-import { AlertController, ToastController } from '@ionic/angular/lazy';
+import { ActionSheetController, AlertController, ToastController } from '@ionic/angular/lazy';
 import { Observable, Subscription } from 'rxjs';
 import { CourierService, CourierSettlement } from '../services/courier.service';
 import { NotificationService } from '../services/notification.service';
@@ -21,6 +21,7 @@ export class CourierOrdersPage implements OnInit, OnDestroy {
   private notificationService = inject(NotificationService);
   private alertController = inject(AlertController);
   private toastController = inject(ToastController);
+  private actionSheetController = inject(ActionSheetController);
   private ts = inject(TranslateService);
 
   tab: 'available' | 'mine' | 'finished' | 'settlement' = 'available';
@@ -173,9 +174,15 @@ export class CourierOrdersPage implements OnInit, OnDestroy {
   }
 
   async markDelivered(order: Order) {
+    // Tura: roba sa neke tezge još nije preuzeta – isporuka samo jednog dela traži izričitu potvrdu (DR5)
+    const notPicked = this.activeMine.filter(o => o.id !== order.id && o.checkoutId && o.checkoutId === order.checkoutId
+      && (o.status === 'Confirmed' || o.status === 'ReadyForPickup'));
+    const warning = notPicked.length
+      ? `PAŽNJA: roba sa ${notPicked.map(o => o.vendorName + ' (#' + o.id + ')').join(', ')} još nije preuzeta. `
+      : '';
     const alert = await this.alertController.create({
-      header: 'Potvrda isporuke',
-      message: `Da li ste predali porudžbinu #${order.id} i naplatili ${order.amountToPay.toLocaleString('sr-Latn')} din?`,
+      header: notPicked.length ? 'Isporučiti samo deo ture?' : 'Potvrda isporuke',
+      message: `${warning}Da li ste predali porudžbinu #${order.id} i naplatili ${order.amountToPay.toLocaleString('sr-Latn')} din?`,
       buttons: [
         { text: 'Ne', role: 'cancel' },
         { text: 'Isporučeno', handler: () => this.runStep(order, this.courierService.markDelivered(order.id), 'Porudžbina isporučena') }
@@ -184,8 +191,36 @@ export class CourierOrdersPage implements OnInit, OnDestroy {
     await alert.present();
   }
 
-  // Kupac nije tu, pogrešna adresa...: razlog je obavezan, dobijaju ga kupac, prodavac i administrator
+  // Kupac nije tu, pogrešna adresa...: gotov razlog jednim dodirom ili svoj tekst (DR10); razlog dobijaju kupac, prodavac i administrator
   async markNotDelivered(order: Order) {
+    const reasons = ['Kupac se ne javlja na telefon', 'Kupac nije na adresi', 'Pogrešna adresa', 'Kupac odbio robu'];
+    const sheet = await this.actionSheetController.create({
+      header: `Nije dostavljeno #${order.id}`,
+      subHeader: 'Razlog dobijaju kupac i prodavac; robu vratite na tezgu.',
+      buttons: [
+        ...reasons.map(reason => ({ text: reason, handler: () => { this.confirmNotDelivered(order, reason); } })),
+        { text: 'Drugi razlog…', handler: () => { this.notDeliveredOther(order); } },
+        { text: 'Nazad', role: 'cancel' }
+      ]
+    });
+    await sheet.present();
+  }
+
+  private async confirmNotDelivered(order: Order, reason: string) {
+    const alert = await this.alertController.create({
+      header: `Nije dostavljeno #${order.id}?`,
+      message: `Razlog: „${reason}”.`,
+      buttons: [
+        { text: 'Nazad', role: 'cancel' },
+        { text: 'Potvrdi', role: 'destructive', handler: () => {
+          this.runStep(order, this.courierService.markNotDelivered(order.id, reason), 'Prijavljeno: porudžbina nije dostavljena');
+        } }
+      ]
+    });
+    await alert.present();
+  }
+
+  private async notDeliveredOther(order: Order) {
     const alert = await this.alertController.create({
       header: `Nije dostavljeno #${order.id}`,
       message: 'Upišite razlog. Kupac i prodavac će ga dobiti, a robu vratite prodavcu.',
@@ -367,7 +402,7 @@ export class CourierOrdersPage implements OnInit, OnDestroy {
   // "Odbij" se lako promaši palcem u pokretu: poruka nudi "Vrati" nekoliko sekundi
   private async undoToast(orders: Order[]) {
     const toast = await this.toastController.create({
-      message: `Sklonjeno sa vašeg spiska: ${orders.map(o => '#' + o.id).join(', ')}. Ostali kuriri je i dalje vide.`,
+      message: `Sklonjeno sa vašeg spiska: ${orders.map(o => '#' + o.id).join(', ')}. Ostali kuriri ${orders.length > 1 ? 'ih' : 'je'} i dalje vide. Vraćate u „Sklonjene porudžbine” ispod liste.`,
       duration: 6000, color: 'medium', position: 'top',
       buttons: [{
         text: 'Vrati', handler: () => {
@@ -391,8 +426,8 @@ export class CourierOrdersPage implements OnInit, OnDestroy {
   // "Predato" uz prodavca: podsetnik samo na ovom telefonu (za taj dan)
   handed: Record<string, boolean> = {};
   private handedKey() { return 'settlementHanded:' + (this.settlement?.date ?? ''); }
-  isHanded(vendorId: number): boolean { return !!this.handed[vendorId]; }
-  toggleHanded(vendorId: number) {
+  isHanded(vendorId: number | string): boolean { return !!this.handed[vendorId]; }
+  toggleHanded(vendorId: number | string) {
     this.handed[vendorId] = !this.handed[vendorId];
     try { localStorage.setItem(this.handedKey(), JSON.stringify(this.handed)); } catch {}
   }
@@ -418,8 +453,51 @@ export class CourierOrdersPage implements OnInit, OnDestroy {
     this.loadFinished();
   }
 
+  // Kartice istim redom kao ruta (DR7): tura zajedno, tezge po broju porudžbine
   get activeMine(): Order[] {
-    return this.mine.filter(o => this.isActive(o.status));
+    const active = this.mine.filter(o => this.isActive(o.status));
+    const firstIndex = new Map<string, number>();
+    active.forEach((o, i) => { const k = o.checkoutId ?? 'o' + o.id; if (!firstIndex.has(k)) firstIndex.set(k, i); });
+    return [...active].sort((a, b) =>
+      (firstIndex.get(a.checkoutId ?? 'o' + a.id)! - firstIndex.get(b.checkoutId ?? 'o' + b.id)!) || a.id - b.id);
+  }
+
+  // Tura kojoj porudžbina pripada (više tezgi iste korpe), za "deo ture – naplatiti ukupno"
+  routeOf(order: Order) {
+    return order.checkoutId ? this.routes.find(r => r.key === order.checkoutId) ?? null : null;
+  }
+
+  // Stavke ukratko pre prihvatanja: "Krompir 10 kg, Pasulj 2 kg, Luk 3 kg"
+  itemsText(order: Order): string {
+    return order.items.map(i => `${i.productName} ${this.ts.num(i.quantity)} ${this.getUnitLabel(i.unit, i.quantity)}`).join(', ');
+  }
+
+  // Približna težina: kilogrami i litri (komade ne znamo da izmerimo)
+  weightOf(orders: Order[]): number {
+    return orders.reduce((sum, o) => sum + o.items.reduce((s, i) =>
+      s + (i.unit === 'Kg' || i.unit === 'Litar' ? i.quantity : i.unit === 'Gram' ? i.quantity / 1000 : 0), 0), 0);
+  }
+
+  // Sklonjene porudžbine (Odbij): mogu da se vrate i kada poruka sa "Vrati" nestane (DR15)
+  declined: Order[] = [];
+  showDeclined = false;
+
+  toggleDeclined() {
+    this.showDeclined = !this.showDeclined;
+    if (this.showDeclined) this.loadDeclined();
+  }
+
+  private loadDeclined() {
+    this.courierService.getAvailableOrders(true).subscribe({ next: list => this.declined = list, error: () => this.declined = [] });
+  }
+
+  restore(order: Order) {
+    // Cela tura se vraća zajedno, kao što se i sklanja zajedno
+    const ids = order.checkoutId ? this.declined.filter(o => o.checkoutId === order.checkoutId).map(o => o.id) : [order.id];
+    forkJoin(ids.map(id => this.courierService.undoDecline(id))).subscribe({
+      next: () => { this.load(); this.loadDeclined(); this.notificationService.loadCourierAvailableCount(); },
+      error: async err => this.toast(err.error?.message || 'Nije vraćeno', 'warning')
+    });
   }
 
   // Upravo isporučena dostava ostaje vidljiva dok se lista ne osveži
@@ -454,7 +532,12 @@ export class CourierOrdersPage implements OnInit, OnDestroy {
   }
 
   mapsUrl(address?: string): string {
-    return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(this.streetOnly(address));
+    return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(this.withCity(this.streetOnly(address)));
+  }
+
+  // Ista ulica postoji u više gradova: za mape se dodaje grad pijace (DR21)
+  private withCity(street: string): string {
+    return !street || /novi sad/i.test(street) ? street : `${street}, Novi Sad`;
   }
 
   // Ruta kroz pijacu (tezge) do kupca; bicikl je najbliži skuteru, a za mape je dovoljna ulica i broj.
@@ -468,7 +551,7 @@ export class CourierOrdersPage implements OnInit, OnDestroy {
         return p ? pointText(p) : o.marketAddress || `${o.marketName}, Novi Sad`;
       }))];
     return 'https://www.google.com/maps/dir/?api=1&travelmode=bicycling'
-      + `&destination=${encodeURIComponent(this.streetOnly(orders[0].deliveryAddress))}`
+      + `&destination=${encodeURIComponent(this.withCity(this.streetOnly(orders[0].deliveryAddress)))}`
       + (stops.length ? `&waypoints=${encodeURIComponent(stops.join('|'))}` : '');
   }
 

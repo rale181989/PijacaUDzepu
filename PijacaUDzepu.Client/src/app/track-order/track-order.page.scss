@@ -81,9 +81,13 @@ ion-card-header {
   a { color: var(--ion-color-primary); font-weight: 500; text-decoration: none; }
 }
 
+// Stavka sa unutrašnjim razmakom, cena iste veličine i u istoj liniji kao naziv (DK14)
 .items ion-item {
-  --min-height: 28px;
-  --padding-start: 0;
+  --min-height: 32px;
+  --padding-start: 10px;
+  --inner-padding-end: 10px;
+  ion-label p { font-size: 14px; color: var(--ion-text-color); }
+  ion-note { font-size: 14px; align-self: center; color: var(--ion-text-color); }
 }
 
 .total { margin: 8px 0 4px; color: var(--ion-text-color); }
@@ -96,7 +100,7 @@ ion-card-header {
   a { color: var(--ion-color-primary); font-weight: 600; text-decoration: none; }
 }
 
-.my-rating { color: #b8860b; font-size: 15px; margin: 6px 0; span { color: var(--ion-text-color); font-size: 13px; } }
+.my-rating { color: #8a6100; font-size: 15px; margin: 6px 0; span { color: var(--ion-text-color); font-size: 13px; } }
 
 .progress-box { margin: 10px 0; }
 
@@ -126,3 +130,7 @@ ion-card-header {
   &.single { grid-template-columns: 1fr; }
   ion-button { min-height: 44px; margin: 0; --padding-start: 6px; --padding-end: 6px; white-space: normal; font-size: 13px; }
 }
+
+// Brisanje završene kupovine iz istorije (samo sa uređaja)
+ion-toolbar.history-bar { --min-height: 44px; ion-button { min-height: 40px; font-weight: 600; } }
+.delete-purchase { margin: 4px 0 8px; min-height: 44px; }

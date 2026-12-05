@@ -372,6 +372,9 @@ namespace PijacaUDzepu.API.Migrations
                     b.Property<string>("GuestName")
                         .HasColumnType("text");
 
+                    b.Property<DateTime?>("HiddenByCustomerAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime?>("NotDeliveredAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -382,6 +385,9 @@ namespace PijacaUDzepu.API.Migrations
                         .HasColumnType("text");
 
                     b.Property<DateTime?>("PickedUpAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("ReadyAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTime?>("RespondedAt")
@@ -535,7 +541,10 @@ namespace PijacaUDzepu.API.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<int>("OrderId")
+                    b.Property<int?>("OrderId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("VendorId")
                         .HasColumnType("integer");
 
                     b.Property<int>("VendorScore")
@@ -545,6 +554,8 @@ namespace PijacaUDzepu.API.Migrations
 
                     b.HasIndex("OrderId")
                         .IsUnique();
+
+                    b.HasIndex("VendorId");
 
                     b.ToTable("OrderRatings");
                 });
@@ -1182,8 +1193,7 @@ namespace PijacaUDzepu.API.Migrations
                     b.HasOne("PijacaUDzepu.API.Models.Order", "Order")
                         .WithOne("Rating")
                         .HasForeignKey("PijacaUDzepu.API.Models.OrderRating", "OrderId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Order");
                 });

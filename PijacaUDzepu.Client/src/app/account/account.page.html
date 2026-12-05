@@ -68,6 +68,7 @@
         <ion-input [label]="'reset.password' | t" labelPlacement="floating" type="password"
         [(ngModel)]="newPassword" name="newPassword" minlength="8" class="req"></ion-input>
       </ion-item>
+      <p class="password-rule" [class.error-text]="newPassword && !passwordOk">{{ 'register.passwordRule' | t }}</p>
       <ion-item>
         <ion-input [label]="'reset.confirm' | t" labelPlacement="floating" type="password"
         [(ngModel)]="confirmPassword" name="confirmPassword" class="req"></ion-input>

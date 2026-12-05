@@ -28,8 +28,10 @@ public class StockAlert
 public class OrderRating
 {
     public int Id { get; set; }
-    public int OrderId { get; set; }
-    public Order Order { get; set; } = null!;
+    // Posle arhive porudžbine (DataRetentionService) ocena ostaje bez porudžbine, pa prosek prodavca ne menja vrednost
+    public int? OrderId { get; set; }
+    public Order? Order { get; set; }
+    public int VendorId { get; set; }
     public int VendorScore { get; set; }
     public int? CourierScore { get; set; }
     public string? Comment { get; set; }

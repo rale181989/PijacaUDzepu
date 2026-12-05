@@ -3,6 +3,7 @@ import { ProductService } from '../services/product.service';
 import { Product } from '../models/product.model';
 import { AlertController, ToastController } from '@ionic/angular/lazy';
 import { environment } from '../../environments/environment';
+import { srPlural } from '../shared/plural';
 
 @Component({
   selector: 'app-vendor-products',
@@ -46,8 +47,23 @@ export class VendorProductsPage implements OnInit {
     this.quick = { product, price: product.price, stock: product.stockQuantity ?? null };
   }
 
+  // Poruke ispod polja u "Cena" (DP14) i celo stanje za komade, veze… (DP13; server isto proverava)
+  get priceOk(): boolean {
+    return Number(this.quick?.price) > 0;
+  }
+
+  get stockError(): string {
+    const text = String(this.quick?.stock ?? '').trim();
+    if (!this.quick || text === '') return '';
+    const stock = Number(text);
+    if (!(stock >= 0)) return 'Stanje ne može biti negativno.';
+    const unit = this.quick.product.unit;
+    if (unit !== 'Kg' && unit !== 'Litar' && !Number.isInteger(stock)) return 'Za ovu jedinicu stanje je ceo broj.';
+    return '';
+  }
+
   saveQuick() {
-    if (!this.quick) return;
+    if (!this.quick || this.stockError) return;
     const { product } = this.quick;
     const price = Number(this.quick.price);
     if (!(price > 0)) return;
@@ -94,8 +110,15 @@ export class VendorProductsPage implements OnInit {
     });
   }
 
-  getUnitLabel(unit: string): string {
-    switch (unit) { case 'Kg': return 'kg'; case 'Gram': return 'g'; case 'Komad': return 'kom'; case 'Veza': return 'veza'; case 'Litar': return 'l'; case 'Pakovanje': return 'pak'; case 'Kutija': return 'kut'; case 'Flasa': return 'flaša'; default: return unit; }
+  // Uz količinu sa množinom: "3 veze", "5 veza" (DP12)
+  getUnitLabel(unit: string, qty?: number | null): string {
+    switch (unit) {
+      case 'Kg': return 'kg'; case 'Gram': return 'g'; case 'Komad': return 'kom';
+      case 'Veza': return qty == null ? 'veza' : srPlural(qty, 'veza', 'veze', 'veza');
+      case 'Litar': return 'l'; case 'Pakovanje': return 'pak'; case 'Kutija': return 'kut';
+      case 'Flasa': return qty == null ? 'flaša' : srPlural(qty, 'flaša', 'flaše', 'flaša');
+      default: return unit;
+    }
   }
 
   getImageUrl(imageUrl?: string): string {

@@ -30,10 +30,28 @@ ion-card-header {
 }
 
 .order-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-.my-rating { color: #b8860b; font-size: 15px; margin: 6px 0 0; span { color: var(--ion-text-color); font-size: 13px; } }
+.my-rating { color: #8a6100; font-size: 15px; margin: 6px 0 0; span { color: var(--ion-text-color); font-size: 13px; } }
 
 // Odbijena ili nedostavljena: cela kartica crvena, da se odmah vidi u spisku
 ion-card.failed {
   border-left: 5px solid var(--ion-color-danger);
   --background: rgba(var(--ion-color-danger-rgb), 0.06);
 }
+
+// Ista korpa sa više tezgi (DK15)
+.same-cart { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; padding: 4px 8px; border-radius: 8px;
+  font-size: 13px; background: rgba(var(--ion-color-tertiary-rgb), 0.1); color: var(--ion-text-color); }
+
+// Tab "U toku": broj porudžbine istaknut, dugme "Prati porudžbinu" (kao u velikim aplikacijama)
+.order-number { font-size: 22px; font-weight: 700; letter-spacing: -0.3px; color: var(--ion-text-color); font-variant-numeric: tabular-nums; }
+.track-btn { margin-top: 10px; min-height: 44px; }
+
+// Naslovi grupa u istoriji: nezavršene od ranijih dana, pa završene
+.group-title { margin: 14px 16px 2px; display: flex; flex-direction: column; gap: 2px;
+  strong { font-size: 15px; color: var(--ion-text-color); }
+  span { font-size: 13px; color: var(--ion-color-medium-shade); }
+  &.open strong { color: #b45309; } }
+
+// Brisanje iz istorije
+ion-toolbar.history-bar { --min-height: 44px; ion-button { min-height: 40px; font-weight: 600; } }
+.delete-btn { margin-left: auto; min-width: 44px; min-height: 44px; }

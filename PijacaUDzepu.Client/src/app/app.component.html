@@ -17,11 +17,13 @@
       </ion-toolbar>
     </ion-header>
     <ion-content>
-      <div class="lang-switcher">
-        <button [class.active]="ts.lang === 'sr'" (click)="setLang('sr')">SR</button>
-        <button [class.active]="ts.lang === 'en'" (click)="setLang('en')">EN</button>
-        <button [class.active]="ts.lang === 'ru'" (click)="setLang('ru')">RU</button>
-      </div>
+      @if (!authService.isStaff) {
+        <div class="lang-switcher">
+          <button [class.active]="ts.lang === 'sr'" (click)="setLang('sr')">SR</button>
+          <button [class.active]="ts.lang === 'en'" (click)="setLang('en')">EN</button>
+          <button [class.active]="ts.lang === 'ru'" (click)="setLang('ru')">RU</button>
+        </div>
+      }
       <ion-list>
         @if (!authService.isStaff) {
           <ion-item routerLink="/home" routerDirection="root" (click)="closeMenu()">
@@ -171,7 +173,7 @@
   </ion-menu>
 
   <!-- Desktop top nav bar (hidden on mobile) -->
-  <div class="desktop-nav">
+  <div class="desktop-nav" [class.admin-nav]="authService.hasRole('SuperAdmin')">
     <div class="desktop-nav-inner">
       <a [routerLink]="authService.isStaff ? authService.staffHome : '/home'" class="nav-brand">
         <img src="assets/logo.png" alt="" class="nav-logo" />
@@ -180,36 +182,9 @@
 
       <nav class="nav-links">
         @if (!authService.isStaff) {
-          <a routerLink="/home" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}">
+          <a routerLink="/home" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}" [title]="'nav.home' | t">
             <ion-icon name="storefront-outline"></ion-icon>
             <span>{{ 'nav.home' | t }}</span>
-          </a>
-        }
-
-        @if (!authService.isStaff) {
-          <a routerLink="/cart" routerLinkActive="active" class="cart-link">
-            <ion-icon name="cart-outline"></ion-icon>
-            <span>{{ 'nav.cart' | t }}</span>
-            @if (cartCount > 0) {
-              <span class="cart-badge">{{ cartCount }}</span>
-            }
-          </a>
-        }
-
-        @if (!authService.isLoggedIn && guestOrders.codes.length > 0) {
-          <a routerLink="/prati" routerLinkActive="active">
-            <ion-icon name="receipt-outline"></ion-icon>
-            <span>{{ 'nav.orders' | t }}</span>
-          </a>
-        }
-
-        @if (authService.hasRole('Customer')) {
-          <a routerLink="/my-orders" routerLinkActive="active" class="notif-link">
-            <ion-icon name="receipt-outline"></ion-icon>
-            <span>{{ 'nav.orders' | t }}</span>
-            @if (notificationService.customerActiveCount > 0) {
-              <span class="notif-badge">{{ notificationService.customerActiveCount }}</span>
-            }
           </a>
         }
 
@@ -288,11 +263,13 @@
       </nav>
 
       <div class="nav-auth">
-        <div class="lang-switcher-desktop">
-          <button [class.active]="ts.lang === 'sr'" (click)="setLang('sr')">SR</button>
-          <button [class.active]="ts.lang === 'en'" (click)="setLang('en')">EN</button>
-          <button [class.active]="ts.lang === 'ru'" (click)="setLang('ru')">RU</button>
-        </div>
+        @if (!authService.isStaff) {
+          <div class="lang-switcher-desktop">
+            <button [class.active]="ts.lang === 'sr'" (click)="setLang('sr')">SR</button>
+            <button [class.active]="ts.lang === 'en'" (click)="setLang('en')">EN</button>
+            <button [class.active]="ts.lang === 'ru'" (click)="setLang('ru')">RU</button>
+          </div>
+        }
         @if (!authService.isLoggedIn) {
           <a routerLink="/login" routerLinkActive="active">
             <ion-icon name="log-in-outline"></ion-icon>
@@ -307,12 +284,43 @@
             <ion-icon name="person-circle-outline"></ion-icon>
             {{ authService.currentUser?.userName }}
           </a>
-          <a (click)="logout()" class="nav-logout">
+          <a (click)="logout()" class="nav-logout" [title]="'nav.logout' | t">
             <ion-icon name="log-out-outline"></ion-icon>
             <span>{{ 'nav.logout' | t }}</span>
           </a>
         }
       </div>
+      <!-- Porudžbine i korpa u desnom uglu, kao u prodavnicama (korpa krajnje desno) -->
+      @if (!authService.isStaff) {
+        <nav class="nav-links nav-shop">
+          @if (!authService.isLoggedIn && guestOrders.codes.length > 0) {
+            <a routerLink="/prati" routerLinkActive="active">
+              <ion-icon name="receipt-outline"></ion-icon>
+              <span>{{ 'nav.orders' | t }}</span>
+            </a>
+          }
+
+          @if (authService.hasRole('Customer')) {
+            <a routerLink="/my-orders" routerLinkActive="active" class="notif-link">
+              <ion-icon name="receipt-outline"></ion-icon>
+              <span>{{ 'nav.orders' | t }}</span>
+              @if (notificationService.customerActiveCount > 0) {
+                <span class="notif-badge">{{ notificationService.customerActiveCount }}</span>
+              }
+            </a>
+          }
+
+          @if (!authService.isStaff) {
+            <a routerLink="/cart" routerLinkActive="active" class="cart-link" [title]="'nav.cart' | t">
+              <ion-icon name="cart-outline"></ion-icon>
+              <span>{{ 'nav.cart' | t }}</span>
+              @if (cartCount > 0) {
+                <span class="cart-badge">{{ cartCount }}</span>
+              }
+            </a>
+          }
+        </nav>
+      }
     </div>
   </div>
 

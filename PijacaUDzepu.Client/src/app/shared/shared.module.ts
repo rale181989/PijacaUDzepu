@@ -9,6 +9,7 @@ import { CartButtonComponent } from './cart-button/cart-button.component';
 import { PagerComponent } from './pager/pager.component';
 import { RatingFormComponent } from './rating-form/rating-form.component';
 import { StarsPipe } from '../pipes/stars.pipe';
+import { ReasonPipe } from '../pipes/reason.pipe';
 import { OrderProgressComponent } from './order-progress/order-progress.component';
 import { OrdersButtonComponent } from './orders-button/orders-button.component';
 import { SkeletonComponent } from './skeleton/skeleton.component';
@@ -16,7 +17,7 @@ import { StallMapComponent } from './stall-map/stall-map.component';
 
 @NgModule({
   imports: [CommonModule, RouterModule, IonicModule, FormsModule],
-  declarations: [TranslatePipe, StarsPipe, AppFooterComponent, CartButtonComponent, PagerComponent, RatingFormComponent, OrderProgressComponent, OrdersButtonComponent, SkeletonComponent, StallMapComponent],
-  exports: [TranslatePipe, StarsPipe, AppFooterComponent, CartButtonComponent, PagerComponent, RatingFormComponent, OrderProgressComponent, OrdersButtonComponent, SkeletonComponent, StallMapComponent]
+  declarations: [TranslatePipe, StarsPipe, ReasonPipe, AppFooterComponent, CartButtonComponent, PagerComponent, RatingFormComponent, OrderProgressComponent, OrdersButtonComponent, SkeletonComponent, StallMapComponent],
+  exports: [TranslatePipe, StarsPipe, ReasonPipe, AppFooterComponent, CartButtonComponent, PagerComponent, RatingFormComponent, OrderProgressComponent, OrdersButtonComponent, SkeletonComponent, StallMapComponent]
 })
 export class SharedModule {}

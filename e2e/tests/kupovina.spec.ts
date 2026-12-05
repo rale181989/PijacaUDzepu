@@ -46,8 +46,8 @@ test('kupac poruči kurira: prodavac potvrdi, kurir prihvati, preuzme i isporuč
   const prodavac = await newPhone(browser, await login('marko'));
   await prodavac.page.goto('/vendor-orders');
   const vendorCard = card(prodavac.page, `#${id} —`);
+  // "Potvrdi" je jedan dodir (poruka kupcu ide preko "Potvrdi uz poruku kupcu")
   await button(vendorCard, 'Potvrdi').click();
-  await alertButton(prodavac.page, 'Pošalji');
   await expect(vendorCard).toContainText('Čeka se kurir');
 
   // Kurir: "Nove" → Prihvati → "Moje" → Preuzeo sam robu → Isporučeno
@@ -87,6 +87,8 @@ test('prodavac odbije rezervaciju sa razlogom, kupac vidi crvenu poruku', async 
   await prodavac.page.goto('/vendor-orders');
   await button(card(prodavac.page, `#${id} —`), 'Odbij').click();
   await actionSheetButton(prodavac.page, 'Nestalo je robe');
+  // Odbijanje se ne može vratiti: gotov razlog traži još jednu potvrdu
+  await alertButton(prodavac.page, 'Odbij');
 
   await kupac.page.goto(`/order-detail/${id}`);
   await expect(visible(kupac.page.getByText('Prodavac je odbio porudžbinu')).first()).toBeVisible();

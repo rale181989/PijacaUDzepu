@@ -32,6 +32,10 @@ export class CourierProfilePage implements OnInit {
     { value: 'Kombi', label: 'Kombi' },
   ];
 
+  get passwordOk(): boolean {
+    return this.newPassword.length >= 8 && /[a-zčćšžđ]/.test(this.newPassword);
+  }
+
   get passwordsMatch(): boolean {
     return this.newPassword === this.confirmPassword;
   }
@@ -73,7 +77,7 @@ export class CourierProfilePage implements OnInit {
   }
 
   changePassword() {
-    if (!this.currentPassword || !this.newPassword || !this.passwordsMatch || this.newPassword.length < 8) return;
+    if (!this.currentPassword || !this.newPassword || !this.passwordsMatch || !this.passwordOk) return;
     this.changingPassword = true;
     this.authService.changePassword(this.currentPassword, this.newPassword).subscribe({
       next: async () => {

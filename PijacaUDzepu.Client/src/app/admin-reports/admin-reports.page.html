@@ -55,6 +55,18 @@
     }
 
     <!-- ===== Porudžbine ===== -->
+    @if (tab === 'orders' && ordersReport && !loading && ordersReport.archived?.length) {
+      <!-- Stare porudžbine su u arhivi (strana "Podaci"): ovde se ne broje, a zbir meseca ostaje (DQ4) -->
+      <div class="archived-note">
+        <ion-icon name="archive-outline"></ion-icon>
+        <div>
+          <strong>Deo perioda je u arhivi i nije u brojevima ispod:</strong>
+          @for (a of ordersReport.archived; track a.month) {
+            <p>{{ a.month | date:'MM.yyyy.' }} – {{ a.orders }} porudžbina, završeno {{ a.completed }}, promet {{ a.goodsTotal | number:'1.0-0' }} din + kurir {{ a.deliveryFees | number:'1.0-0' }} din</p>
+          }
+        </div>
+      </div>
+    }
     @if (tab === 'orders' && ordersReport && !loading) {
       @if (waiting.length > 0) {
         <section class="panel waiting">

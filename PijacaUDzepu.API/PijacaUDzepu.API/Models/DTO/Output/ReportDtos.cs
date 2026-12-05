@@ -5,8 +5,19 @@ namespace PijacaUDzepu.API.Models.DTO.Output;
 // Izveštaji za SuperAdmin-a. Period je po lokalnom (beogradskom) datumu, uključujući oba dana.
 // "Promet" računa samo završene porudžbine.
 
+public class ArchivedMonthDto
+{
+    public DateOnly Month { get; set; }
+    public int Orders { get; set; }
+    public int Completed { get; set; }
+    public decimal GoodsTotal { get; set; }
+    public decimal DeliveryFees { get; set; }
+}
+
 public class OrdersReportDto
 {
+    // Meseci u arhivi (nisu u brojevima ispod); prazno dok arhiva nije uključena
+    public List<ArchivedMonthDto> Archived { get; set; } = new();
     public DateOnly From { get; set; }
     public DateOnly To { get; set; }
     public int TotalOrders { get; set; }

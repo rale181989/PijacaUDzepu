@@ -55,6 +55,10 @@ public class Order
     public User? ClosedByAdmin { get; set; }
     public DateTime? ClosedByAdminAt { get; set; }
     public DateTime? PickedUpAt { get; set; }
+    // Kupac je obrisao porudžbinu iz svoje istorije: njemu se više ne prikazuje, a prodavcu, kuriru i izveštajima ostaje
+    public DateTime? HiddenByCustomerAt { get; set; }
+    // Prodavac je označio "Spremno" (korak "Roba je spremna" kod kupca ima vreme)
+    public DateTime? ReadyAt { get; set; }
     public DateTime? DeliveredAt { get; set; }
 
     public bool IsGuestOrder => CustomerId == null;

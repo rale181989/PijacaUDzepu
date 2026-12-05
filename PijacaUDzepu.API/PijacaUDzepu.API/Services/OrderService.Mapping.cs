@@ -94,7 +94,9 @@ public partial class OrderService
         RespondBy = o.Status == OrderStatus.Pending ? o.CreatedAt.AddMinutes(AutoRejectMinutes) : null,
         PickedUpAt = o.PickedUpAt,
         DeliveredAt = o.DeliveredAt,
-        Items = o.Items.Select(i => new OrderItemDto
+        ReadyAt = o.ReadyAt,
+        // Stavke uvek istim redom (kako su dodate u korpu): prodavac pakuje po spisku (DP5)
+        Items = o.Items.OrderBy(i => i.Id).Select(i => new OrderItemDto
         {
             Id = i.Id,
             ProductId = i.ProductId,

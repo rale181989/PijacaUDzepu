@@ -131,7 +131,8 @@ export class SoundService {
   private vibrate(kind: SoundKind) {
     // Zvono vibrira duže; Haptics u browseru koristi navigator.vibrate (Android Chrome)
     if (kind === 'alarm') {
-      Haptics.vibrate({ duration: 1000 }).catch(() => {});
+      const activated = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive ?? true;
+      if (Capacitor.isNativePlatform() || activated) Haptics.vibrate({ duration: 1000 }).catch(() => {});
       return;
     }
     if (!Capacitor.isNativePlatform()) return;

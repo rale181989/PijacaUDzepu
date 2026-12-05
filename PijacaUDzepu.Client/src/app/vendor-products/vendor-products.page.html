@@ -42,12 +42,12 @@
               <p>{{ product.price | number:'1.0-0' }} din/{{ getUnitLabel(product.unit) }}
                 @if (product.stockQuantity != null) {
                   <span class="stock" [class.low]="product.stockQuantity <= 3">
-                    · na stanju {{ product.stockQuantity | number:'1.0-2' }} {{ getUnitLabel(product.unit) }}
+                    · na stanju {{ product.stockQuantity | number:'1.0-2' }} {{ getUnitLabel(product.unit, product.stockQuantity) }}
                   </span>
                 }
               </p>
             </ion-label>
-            <ion-button slot="end" fill="outline" size="small" (click)="quickEdit(product, $event)" aria-label="Promeni cenu i stanje">
+            <ion-button slot="end" fill="outline" class="price-btn" (click)="quickEdit(product, $event)" aria-label="Promeni cenu i stanje">
               Cena
             </ion-button>
             <ion-toggle slot="end" [checked]="product.isAvailable"
@@ -77,11 +77,13 @@
       @if (quick) {
         <ion-content class="ion-padding">
           <ion-input type="number" inputmode="decimal" label="Cena (din/{{ getUnitLabel(quick.product.unit) }})" labelPlacement="stacked"
-          fill="outline" [(ngModel)]="quick.price" min="0.01"></ion-input>
+          fill="outline" [(ngModel)]="quick.price" min="0.01"
+          [class.ion-invalid]="!priceOk" [class.ion-touched]="!priceOk" errorText="Cena mora biti veća od 0."></ion-input>
           <ion-input type="number" inputmode="decimal" label="Na stanju ({{ getUnitLabel(quick.product.unit) }})" labelPlacement="stacked"
             fill="outline" [(ngModel)]="quick.stock" min="0" class="ion-margin-top"
-          helperText="Prazno = stanje ne pratim"></ion-input>
-          <ion-button expand="block" class="ion-margin-top" [disabled]="!((quick.price ?? 0) > 0)" (click)="saveQuick()">Sačuvaj</ion-button>
+          helperText="Prazno = stanje ne pratim" [errorText]="stockError"
+          [class.ion-invalid]="!!stockError" [class.ion-touched]="!!stockError"></ion-input>
+          <ion-button expand="block" class="ion-margin-top" [disabled]="!priceOk || !!stockError" (click)="saveQuick()">Sačuvaj</ion-button>
         </ion-content>
       }
     </ng-template>

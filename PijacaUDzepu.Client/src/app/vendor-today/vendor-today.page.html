@@ -36,7 +36,7 @@
         @for (item of data.toPrepare; track item) {
           <div class="prepare-row">
             <span class="name">{{ item.productName }}</span>
-            <strong>{{ item.quantity | number:'1.0-2' }} {{ unit(item.unit) }}</strong>
+            <strong>{{ item.quantity | number:'1.0-2' }} {{ unit(item.unit, item.quantity) }}</strong>
             <span class="orders">{{ item.orders }} {{ ordersWord(item.orders) }}</span>
           </div>
         }
@@ -48,7 +48,7 @@
           @for (item of data.awaitingAnswer; track item) {
             <a class="prepare-row" routerLink="/vendor-orders">
               <span class="name">{{ item.productName }}</span>
-              <strong>{{ item.quantity | number:'1.0-2' }} {{ unit(item.unit) }}</strong>
+              <strong>{{ item.quantity | number:'1.0-2' }} {{ unit(item.unit, item.quantity) }}</strong>
               <span class="orders">{{ item.orders }} {{ ordersWord(item.orders) }}</span>
             </a>
           }
@@ -60,7 +60,7 @@
           @for (p of data.lowStock; track p) {
             <a class="prepare-row" [routerLink]="['/vendor-product-form', p.productId]">
               <span class="name">{{ p.name }}</span>
-              <strong>{{ p.stockQuantity | number:'1.0-2' }} {{ unit(p.unit) }}</strong>
+              <strong>{{ p.stockQuantity | number:'1.0-2' }} {{ unit(p.unit, p.stockQuantity) }}</strong>
             </a>
           }
         </section>

@@ -36,6 +36,7 @@ export interface Order {
   autoRejected?: boolean;
   pickedUpAt?: string;
   deliveredAt?: string;
+  readyAt?: string;
   items: OrderItem[];
   // Sve porudžbine jedne korpe imaju isti checkoutId (kurir ih vozi zajedno)
   checkoutId?: string | null;

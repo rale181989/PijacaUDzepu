@@ -32,6 +32,9 @@ Radi kao web aplikacija i kao Android aplikacija (Capacitor). Produkcija: <https
 - Pristupačnost: dozvoljeno uvećavanje, vidljiv fokus tastature, natpisi na dugmadima za čitače ekrana
 - Obavezna polja u svim formama imaju crvenu zvezdicu (*) uz naziv
 - Font Inter (ugrađen u aplikaciju, radi i bez mreže), čitljive veličine teksta (najmanje 12 px), dugmad bez velikih slova
+- Na računaru su „Porudžbine” i „Korpa” u gornjem desnom uglu (korpa krajnje desno), na telefonu ikonice gore desno
+- „Moje porudžbine” u dva taba: „U toku” (današnje porudžbine: broj, status, „Prati porudžbinu”) i „Istorija” (od ranijih dana, prvo „Nisu završene”, pa „Završene”); svaka završena porudžbina ima „Obriši”, a u zaglavlju je „Obriši sve završene” (kupcu se više ne prikazuje, prodavcu i izveštajima ostaje); potvrda posle porudžbine kaže broj porudžbine
+- Posle kruga testiranja agentima (4. 12. 2026., `docs/testiranje/2026-12-04-agenti.md`): bolji kontrast, dugmad u dijalozima i na karticama najmanje 44 px, prodavac potvrđuje jednim dodirom a najhitnija porudžbina je na vrhu, kurir vidi stavke, težinu i iznos pre prihvatanja i ima gotove razloge za „Nije dostavljeno”, kuriri ne dobijaju porudžbine starije od 24 h (`Orders__CourierOfferHours`), brojevi i gotovi razlozi na jeziku kupca
 - Brzina: server sažima odgovore (Brotli/gzip, 3–6 puta manje podataka), fajlovi aplikacije se keširaju godinu dana (posle deploy-a stiže nova verzija odmah, jer se index.html uvek proverava), slike u listama se učitavaju tek kad dođu na ekran
 - Animacije: slika proizvoda „uleti“ u korpu koja se zadrma, a posle porudžbine kvačica i konfete
 - Sajt može da se instalira kao aplikacija (i na iPhone-u: Safari → Podeli → „Dodaj na početni ekran”); link poslat na WhatsApp/Viber prikazuje logo i opis

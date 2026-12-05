@@ -13,7 +13,7 @@ public static class InputRules
 public class OrderInputDto
 {
     [Required]
-    [MinLength(1)]
+    [MinLength(1, ErrorMessage = "Korpa je prazna.")]
     public List<OrderItemInputDto> Items { get; set; } = new();
 
     [MaxLength(500, ErrorMessage = "Napomena može imati najviše 500 znakova.")]
@@ -34,7 +34,7 @@ public class OrderInputDto
 public class GuestOrderInputDto
 {
     [Required]
-    [MinLength(1)]
+    [MinLength(1, ErrorMessage = "Korpa je prazna.")]
     public List<OrderItemInputDto> Items { get; set; } = new();
 
     [MaxLength(500, ErrorMessage = "Napomena može imati najviše 500 znakova.")]
